@@ -127,6 +127,12 @@ KEY_IDEAS = {
         "for adjustment; and wires that cross a moving joint need a loop and a strain relief.",
     24: "Test like a scientist: predict, change one thing at a time, repeat each test, and look at the evidence before you "
         "fix anything. Where a crack starts and which way it runs usually names the cause.",
+    25: "Count a linkage's degrees of freedom with M = 3(n - 1) - 2j: four links and four pins give one, so one motor drives "
+        "it all. The Grashof condition s + l <= p + q tells you whether a link can turn all the way round.",
+    26: "An actuator must hold its load at the worst point of the motion, with a margin: for a weight on an arm the torque is "
+        "m g r cos(theta), largest when the arm is level. Plan on half of the stall torque or less.",
+    27: "Real mechanisms meet friction, play and lost power. Friction can hold a slender wedge in place, and two links "
+        "pushed just past straight lock a toggle: both let a mechanism hold with no power at all.",
 }
 
 DEMOS = {
@@ -296,6 +302,30 @@ DEMOS = {
          "interactive": ("Corners and fault finding", "interactives/week9_brackets.html",
                          "Corner stress with a fillet, and a guide from symptom to test, cause and fix."),
          "worksheet": ("Worksheet: Why did it crack at the corner?", "assets/worksheets/W9-Testing-Classwork.pdf")},
+    25: {"title": "A four-bar kit",
+         "image": "assets/img/fourbar.jpg",
+         "caption": "Rendering of a crank-rocker four-bar built from the laser-cut strips on its base.",
+         "text": "Build a four-bar from strips with holes every 10 mm, count its degrees of freedom, and find which link turns "
+                 "all the way round. Then measure the rocker's swing on the protractor.",
+         "interactive": ("Four-bar linkages", "interactives/week10_fourbar.html",
+                         "Change the link lengths; see the Grashof type, the swing and the coupler path."),
+         "worksheet": ("Worksheet: Which link goes all the way round?", "assets/worksheets/W10-Linkages-Classwork.pdf")},
+    26: {"title": "A servo and its arm",
+         "image": "assets/img/servo.jpg",
+         "caption": "Rendering of a small servo on its mount, with a load hanging from the arm.",
+         "text": "Hang loads at 10 to 50 mm from a small servo's shaft and find the heaviest it can hold level. Then match a "
+                 "servo to your mechanism with a margin.",
+         "interactive": ("Matching a servo", "interactives/week10_servo.html",
+                         "Load, radius and angle against the servo's torque."),
+         "worksheet": ("Worksheet: Can the servo lift it?", "assets/worksheets/W10-Servo-Classwork.pdf")},
+    27: {"title": "Wedges that hold, and a toggle that locks",
+         "image": "assets/img/toggle.jpg",
+         "caption": "Rendering of the toggle on its base, with the wedge jaws behind it.",
+         "text": "Push four wedges between two jaws and see which stay in. Then press on a toggle's knee and read how hard its "
+                 "slider pushes as the links come into line.",
+         "interactive": ("Wedges and toggles", "interactives/week10_toggle.html",
+                         "Self-locking against friction, and the force gain of a toggle."),
+         "worksheet": ("Worksheet: Will it hold without power?", "assets/worksheets/W10-Toggle-Classwork.pdf")},
 }
 
 # Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).

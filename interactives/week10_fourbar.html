@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 10: Four-bar linkages</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Four-bar linkages: which link goes all the way round?</h1>
+  <p>ES 51 Week 10. Four links and four pins make a mechanism with one degree of freedom: turn one link and every other link follows. The link lengths decide whether a link can turn fully or only rock.</p>
+</header>
+<main>
+  <section class="card"><h2>Link lengths (pin to pin, mm)</h2><label class="row"><span>Ground a</span> <input type="range" id="a" min="20" max="160" step="10" value="100"><span class="val" id="av"></span></label><label class="row"><span>Crank r (driven)</span> <input type="range" id="r" min="10" max="140" step="10" value="40"><span class="val" id="rv"></span></label><label class="row"><span>Coupler c</span> <input type="range" id="c" min="20" max="160" step="10" value="100"><span class="val" id="cv"></span></label><label class="row"><span>Rocker b</span> <input type="range" id="b" min="20" max="160" step="10" value="80"><span class="val" id="bv"></span></label><label class="row"><span>Crank angle (&deg;)</span> <input type="range" id="th" min="0" max="360" step="1" value="70"><span class="val" id="thv"></span></label><table id="out"></table><div class="verdict" id="verdict"></div><p class="muted">Gr&uuml;bler&rsquo;s count for a flat linkage: M = 3(n &minus; 1) &minus; 2j, with n links (ground included) and j pin joints; four links and four pins give M = 1. Grashof: with s the shortest and l the longest link, if s + l &le; p + q at least one link can turn all the way round.</p></section>
+  <section class="card"><h2>The linkage, and the path of the coupler point</h2><svg id="svg" viewBox="0 0 700 440"></svg><p class="muted">Grey path: where the coupler&rsquo;s midpoint, offset 30 mm, travels as the crank turns. Red: positions the linkage cannot reach.</p></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["a","r","c","b","th"].forEach(id => $(id).oninput = draw);
+function pose(a, r, c, b, th) {
+  const A = [0, 0], D = [a, 0], B = [r * Math.cos(th), r * Math.sin(th)], dx = D[0] - B[0], dy = D[1] - B[1], d = Math.hypot(dx, dy);
+  if (d > c + b || d < Math.abs(c - b)) return null;
+  const aa = (c * c - b * b + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, c * c - aa * aa));
+  const C = [B[0] + aa * dx / d - hh * dy / d, B[1] + aa * dy / d + hh * dx / d];
+  const mx = (B[0] + C[0]) / 2, my = (B[1] + C[1]) / 2, ux = (C[0] - B[0]) / c, uy = (C[1] - B[1]) / c;
+  return { A, B, C, D, P: [mx - uy * 30, my + ux * 30] };
+}
+function draw() {
+  const a = +$("a").value, r = +$("r").value, c = +$("c").value, b = +$("b").value, th = +$("th").value * Math.PI / 180;
+  for (const id of ["a","r","c","b","th"]) $(id + "v").textContent = $(id).value;
+  const L = [a, r, c, b].sort((x, y) => x - y), grashof = L[0] + L[3] <= L[1] + L[2] + 1e-9, s = L[0];
+  let kind = !grashof ? "Non-Grashof: no link turns all the way round (triple rocker)" : s === r ? "Crank-rocker: the crank turns fully, the rocker swings" : s === a ? "Double crank (drag link): both side links turn fully" : s === c ? "Double rocker: neither side link turns fully" : "Rocker-crank: the output link turns fully";
+  const path = []; let reach = 0, rockMin = 1e9, rockMax = -1e9;
+  for (let k = 0; k < 360; k++) { const p = pose(a, r, c, b, k * Math.PI / 180); if (p) { reach++; path.push(p.P); const ang = Math.atan2(p.C[1], p.C[0] - a) * 180 / Math.PI; rockMin = Math.min(rockMin, ang); rockMax = Math.max(rockMax, ang); } else path.push(null); }
+  $("out").innerHTML = `<tr><td>s + l</td><td class="n">${L[0] + L[3]} mm</td></tr><tr><td>p + q</td><td class="n">${L[1] + L[2]} mm</td></tr>
+    <tr><td>Crank angles it can reach</td><td class="n">${reach}° of 360°</td></tr><tr><td>Rocker swing</td><td class="n">${reach ? (rockMax - rockMin).toFixed(1) + "°" : "-"}</td></tr><tr><td>Degrees of freedom</td><td class="n">3(4 − 1) − 2×4 = 1</td></tr>`;
+  const v = $("verdict"); v.textContent = kind; v.className = "verdict " + (grashof ? "ok" : "bad");
+  const S = 300 / Math.max(a + r, a + b, 160), O = [200, 300], T = ([x, y]) => [O[0] + x * S, O[1] - y * S];
+  let s2 = `<line x1="${T([-20, 0])[0]}" y1="${O[1]}" x2="${T([a + 20, 0])[0]}" y2="${O[1]}" stroke="#8a6a35" stroke-width="10" opacity="0.4"/>`;
+  let d = "", pen = false; for (const P of path) { if (!P) { pen = false; continue; } const q = T(P); d += (pen ? "L" : "M") + q[0] + "," + q[1] + " "; pen = true; }
+  s2 += `<path d="${d}" fill="none" stroke="#999" stroke-width="1.5"/>`;
+  const p = pose(a, r, c, b, th);
+  if (p) {
+    const seg = (P, Q, col) => { const [x1, y1] = T(P), [x2, y2] = T(Q); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="8" stroke-linecap="round" opacity="0.85"/>`; };
+    s2 += seg(p.A, p.B, "#1f5fa8") + seg(p.B, p.C, "#c77700") + seg(p.D, p.C, "#1d7a3a");
+    const mid = [(p.B[0] + p.C[0]) / 2, (p.B[1] + p.C[1]) / 2], [mx, my] = T(mid), [px, py] = T(p.P);
+    s2 += `<line x1="${mx}" y1="${my}" x2="${px}" y2="${py}" stroke="#c77700" stroke-width="3"/><circle cx="${px}" cy="${py}" r="5" fill="#c77700"/>`;
+    for (const P of [p.A, p.B, p.C, p.D]) { const [x, y] = T(P); s2 += `<circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="#333" stroke-width="2"/>`; }
+  } else s2 += `<text x="250" y="80" font-size="16" fill="#b3261e">This crank angle cannot be reached.</text>`;
+  $("svg").innerHTML = s2;
+}
+draw();
+</script>
+</body>
+</html>

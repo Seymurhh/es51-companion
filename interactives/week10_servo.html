@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 10: Matching a servo</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Matching an actuator to its load</h1>
+  <p>ES 51 Week 10. A servo must hold its load at the worst angle of the motion, with a margin. Move the load along the arm and through the swing, and see how much of the servo's torque it uses.</p>
+</header>
+<main>
+  <section class="card"><h2>Servo</h2><label class="row"><span>Stall torque (kgf&middot;cm)</span> <input type="number" id="Ts" value="1.8" step="0.1"></label><label class="row"><span>Use at most this share of stall</span> <input type="range" id="frac" min="0.2" max="1" step="0.05" value="0.5"><span class="val" id="fracv"></span></label><h2 style='margin-top:12px'>Load</h2><label class="row"><span>Mass (g)</span> <input type="range" id="m" min="10" max="1000" step="5" value="150"><span class="val" id="mv"></span></label><label class="row"><span>Radius on the arm (mm)</span> <input type="range" id="r" min="10" max="50" step="10" value="40"><span class="val" id="rv"></span></label><label class="row"><span>Arm angle above level (&deg;)</span> <input type="range" id="ang" min="-90" max="90" step="1" value="0"><span class="val" id="angv"></span></label><table id="out"></table><div class="verdict" id="verdict"></div><p class="muted">The load pulls down, so its torque about the servo shaft is m g r cos&theta;: largest when the arm is level. Defaults: an SG90 hobby servo, 1.8 kgf&middot;cm at 4.8 V (datasheet). Running near stall heats the motor and wears the plastic gears, so plan on half of stall or less.</p></section>
+  <section class="card"><h2>Torque needed through the swing</h2><svg id="svg" viewBox="0 0 700 380"></svg></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["Ts","frac","m","r","ang"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const Ts = +$("Ts").value * 9.81 / 100, frac = +$("frac").value, m = +$("m").value / 1000, r = +$("r").value / 1000, ang = +$("ang").value;
+  for (const [id, f] of [["frac",2],["m",0],["r",0],["ang",0]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const T = m * 9.81 * r * Math.cos(ang * Math.PI / 180), Tmax = m * 9.81 * r, lim = frac * Ts;
+  $("out").innerHTML = `<tr><td>Stall torque</td><td class="n">${Ts.toFixed(3)} N·m</td></tr><tr><td>Torque at this angle</td><td class="n">${T.toFixed(3)} N·m</td></tr>
+    <tr><td>Largest torque (arm level)</td><td class="n">${Tmax.toFixed(3)} N·m (${(100 * Tmax / Ts).toFixed(0)}% of stall)</td></tr>
+    <tr><td>Heaviest load at this radius, at the limit</td><td class="n">${(lim / (9.81 * r) * 1000).toFixed(0)} g</td></tr>`;
+  const v = $("verdict"); v.textContent = Tmax > Ts ? "Stalls: it cannot hold the arm level." : Tmax > lim ? "Works, but above the share of stall you planned." : "Good match."; v.className = "verdict " + (Tmax > lim ? "bad" : "ok");
+  const X = a => 60 + (a + 90) / 180 * 600, Y = t => 330 - t / (Ts * 1.15) * 280;
+  let s = `<line x1="60" y1="330" x2="660" y2="330" stroke="#333"/><line x1="60" y1="${Y(Ts)}" x2="660" y2="${Y(Ts)}" stroke="#b3261e" stroke-dasharray="6 4"/><text x="64" y="${Y(Ts) - 6}" font-size="12" fill="#b3261e">stall</text>`;
+  s += `<line x1="60" y1="${Y(lim)}" x2="660" y2="${Y(lim)}" stroke="#1d7a3a" stroke-dasharray="6 4"/><text x="64" y="${Y(lim) - 6}" font-size="12" fill="#1d7a3a">your limit</text>`;
+  let d = ""; for (let a = -90; a <= 90; a += 2) d += `${a === -90 ? "M" : "L"}${X(a)},${Y(Math.max(0, m * 9.81 * r * Math.cos(a * Math.PI / 180)))} `;
+  s += `<path d="${d}" fill="none" stroke="#1f5fa8" stroke-width="2.5"/><circle cx="${X(ang)}" cy="${Y(Math.max(0, T))}" r="7" fill="#1b1b1b"/>`;
+  for (const a of [-90, -45, 0, 45, 90]) s += `<text x="${X(a)}" y="350" font-size="12" text-anchor="middle">${a}°</text>`;
+  s += `<text x="360" y="372" font-size="13" text-anchor="middle">Arm angle above level</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

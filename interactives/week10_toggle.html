@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 10: Wedges and toggles</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Will it work in real life? Wedges and toggles</h1>
+  <p>ES 51 Week 10. Friction can hold a mechanism still with no power at all, and two links nearly in line can multiply a push many times. Both are behind latches, clamps and quick-release grippers.</p>
+</header>
+<main>
+  <section class="card"><h2>Wedge</h2><label class="row"><span>Wedge half-angle (&deg;)</span> <input type="range" id="al" min="1" max="40" step="0.5" value="10"><span class="val" id="alv"></span></label><label class="row"><span>Friction coefficient</span> <input type="range" id="mu" min="0.05" max="0.8" step="0.01" value="0.35"><span class="val" id="muv"></span></label><table id="out1"></table><div class="verdict" id="v1"></div><h2 style='margin-top:12px'>Toggle</h2><label class="row"><span>Link length (mm)</span> <input type="range" id="L" min="20" max="100" step="1" value="40"><span class="val" id="Lv"></span></label><label class="row"><span>Knee height above the line (mm)</span> <input type="range" id="h" min="0.5" max="30" step="0.5" value="5"><span class="val" id="hv"></span></label><label class="row"><span>Push on the knee (N)</span> <input type="range" id="F" min="1" max="50" step="0.5" value="2"><span class="val" id="Fv"></span></label><table id="out2"></table><p class="muted">A wedge pressed between two jaws is pushed back out by the jaws, but friction holds it; it stays in (self-locks) when tan&alpha; &le; &mu;. A toggle of two links multiplies the push on its knee by 1/(2 tan&alpha;), which grows without limit as the links come into line; just past the line, against a stop, it locks.</p></section>
+  <section class="card"><h2>The toggle</h2><svg id="svg" viewBox="0 0 700 340"></svg></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["al","mu","L","h","F"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const al = +$("al").value, mu = +$("mu").value, L = +$("L").value, h = Math.min(+$("h").value, +$("L").value - 1), F = +$("F").value;
+  for (const [id, f] of [["al",1],["mu",2],["L",0],["h",1],["F",1]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const t = Math.tan(al * Math.PI / 180), phi = Math.atan(mu) * 180 / Math.PI, locks = t <= mu;
+  $("out1").innerHTML = `<tr><td>tan α</td><td class="n">${t.toFixed(3)}</td></tr><tr><td>Friction angle φ = atan μ</td><td class="n">${phi.toFixed(1)}°</td></tr>`;
+  const v = $("v1"); v.textContent = locks ? "Self-locks: it stays in when you let go." : "Pops out when you let go."; v.className = "verdict " + (locks ? "ok" : "bad");
+  const a = Math.asin(h / L), gain = 1 / (2 * Math.tan(a)), x = 2 * Math.sqrt(L * L - h * h);
+  $("out2").innerHTML = `<tr><td>Link angle</td><td class="n">${(a * 180 / Math.PI).toFixed(1)}°</td></tr><tr><td>Force gain 1/(2 tan α)</td><td class="n">${gain.toFixed(2)}</td></tr>
+    <tr><td>Force on the slider</td><td class="n">${(F * gain).toFixed(1)} N</td></tr><tr><td>Slider travel left to the straight line</td><td class="n">${(2 * L - x).toFixed(2)} mm</td></tr>`;
+  const S = 260 / (2 * L), A = [80, 220], K = [A[0] + x / 2 * S, A[1] - h * S], C = [A[0] + x * S, A[1]];
+  let s = `<line x1="40" y1="${A[1]}" x2="680" y2="${A[1]}" stroke="#ddd" stroke-dasharray="5 4"/><rect x="${C[0] - 20}" y="${A[1] - 14}" width="40" height="28" fill="#d9c49a" stroke="#8a6a35"/>`;
+  s += `<line x1="${A[0]}" y1="${A[1]}" x2="${K[0]}" y2="${K[1]}" stroke="#1f5fa8" stroke-width="9" stroke-linecap="round"/><line x1="${K[0]}" y1="${K[1]}" x2="${C[0]}" y2="${C[1]}" stroke="#1f5fa8" stroke-width="9" stroke-linecap="round"/>`;
+  for (const P of [A, K, C]) s += `<circle cx="${P[0]}" cy="${P[1]}" r="6" fill="#fff" stroke="#333" stroke-width="2"/>`;
+  s += `<line x1="${K[0]}" y1="${K[1] - 70}" x2="${K[0]}" y2="${K[1] - 10}" stroke="#1b1b1b" stroke-width="3"/><text x="${K[0] + 8}" y="${K[1] - 50}" font-size="13">${F} N</text>`;
+  s += `<line x1="${C[0] + 22}" y1="${A[1]}" x2="${C[0] + 22 + Math.min(200, 10 * F * gain)}" y2="${A[1]}" stroke="#b3261e" stroke-width="4"/><text x="${C[0] + 30}" y="${A[1] - 20}" font-size="13" fill="#b3261e">${(F * gain).toFixed(1)} N</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

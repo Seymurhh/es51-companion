@@ -47,4 +47,8 @@ W9="../In-Class Activities/Week 9 - Compliance and Testing"
 for n in flexure brackets; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W9/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
 cp "$W9/worksheets/W9-Flexure-Classwork.pdf" "$W9/worksheets/W9-Testing-Classwork.pdf" assets/worksheets/
 cp "$W9/web/week9_flexure.html" "$W9/web/week9_brackets.html" interactives/
+W10="../In-Class Activities/Week 10 - Mechanisms"
+for n in fourbar servo toggle; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W10/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
+cp "$W10/worksheets/W10-Linkages-Classwork.pdf" "$W10/worksheets/W10-Servo-Classwork.pdf" "$W10/worksheets/W10-Toggle-Classwork.pdf" assets/worksheets/
+cp "$W10/web/week10_fourbar.html" "$W10/web/week10_servo.html" "$W10/web/week10_toggle.html" interactives/
 echo "assets copied"
