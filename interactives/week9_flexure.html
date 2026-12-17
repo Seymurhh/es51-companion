@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 9: Flexures</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Flexures: motion from bending, not from joints</h1>
+  <p>ES 51 Week 9. A flexure moves by bending instead of sliding or turning on a joint, so it has no play and no friction. Two parallel blades guide a platform in a straight line.</p>
+</header>
+<main>
+  <section class="card"><h2>Blades</h2><label class="row"><span>Blade thickness t (mm)</span> <input type="range" id="t" min="0.6" max="4" step="0.05" value="1.6"><span class="val" id="tv"></span></label><label class="row"><span>Blade width b (mm)</span> <input type="range" id="b" min="3" max="30" step="0.5" value="10"><span class="val" id="bv"></span></label><label class="row"><span>Blade length L (mm)</span> <input type="range" id="L" min="20" max="200" step="1" value="142"><span class="val" id="Lv"></span></label><label class="row"><span>Young's modulus E (GPa)</span> <input type="range" id="E" min="1" max="210" step="0.5" value="3.0"><span class="val" id="Ev"></span></label><label class="row"><span>Load (g)</span> <input type="range" id="m" min="1" max="500" step="1" value="50"><span class="val" id="mv"></span></label><label class="row"><span>Strength (MPa)</span> <input type="range" id="S" min="10" max="500" step="5" value="40"><span class="val" id="Sv"></span></label><table id="out"></table><p class="muted">One blade fixed at the root and free at the tip bends and tilts: k = 3EI/L&sup3;. Two parallel blades joined by a stiff platform make each blade bend into an S, fixed at both ends: k = 2 &times; 12EI/L&sup3;, eight times one blade, and the platform moves without tilting. Thickness counts with its cube: print it carefully.</p></section>
+  <section class="card"><h2>Side view, deflection to scale</h2><svg id="svg" viewBox="0 0 700 360"></svg></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["t","b","L","E","m","S"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const t = +$("t").value, b = +$("b").value, L = +$("L").value, E = +$("E").value * 1000, m = +$("m").value, S = +$("S").value;
+  for (const [id, f] of [["t",2],["b",1],["L",0],["E",1],["m",0],["S",0]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const I = b * t ** 3 / 12, F = m / 1000 * 9.81, k1 = 3 * E * I / L ** 3, k2 = 24 * E * I / L ** 3, d1 = F / k1, d2 = F / k2;
+  const s1 = F * L * (t / 2) / I, s2 = (F / 2) * (L / 2) * (t / 2) / I, tilt = F * L * L / (2 * E * I) * 180 / Math.PI;
+  $("out").innerHTML = `<tr><td>Blade I</td><td class="n">${I.toFixed(3)} mm⁴</td></tr><tr><td>One blade: stiffness, deflection</td><td class="n">${k1.toFixed(4)} N/mm, ${d1.toFixed(1)} mm</td></tr>
+    <tr><td>One blade: tip tilt; stress</td><td class="n">${tilt.toFixed(1)}°; ${s1.toFixed(1)} MPa</td></tr><tr><td>Two parallel blades: stiffness, deflection</td><td class="n">${k2.toFixed(4)} N/mm, ${d2.toFixed(2)} mm</td></tr>
+    <tr><td>Two blades: tilt; stress</td><td class="n">0°; ${s2.toFixed(1)} MPa</td></tr><tr><td>Factor of safety, two blades</td><td class="n">${(S / s2).toFixed(1)}</td></tr>`;
+  const X0 = 80, sc = 520 / L, Y1 = 90, Y2 = 240, mag = Math.min(1, 60 / Math.max(d1, 1e-6));
+  let s = `<rect x="40" y="40" width="${X0 - 40}" height="110" fill="#e8e1d5" stroke="#bbb"/><rect x="40" y="200" width="${X0 - 40}" height="110" fill="#e8e1d5" stroke="#bbb"/>`;
+  const c1 = [], c2a = [], c2b = [];
+  for (let i = 0; i <= 40; i++) { const x = L * i / 40, u = x / L; c1.push([X0 + x * sc, Y1 + d1 * mag * sc * 0 + d1 * mag * (u * u * (3 - u) / 2) * 1]);
+    const yg = d2 * mag * (3 * u * u - 2 * u ** 3); c2a.push([X0 + x * sc, Y2 - 20 + yg]); c2b.push([X0 + x * sc, Y2 + 20 + yg]); }
+  s += `<polyline points="${c1.map(p => p.join(",")).join(" ")}" fill="none" stroke="#8a5a1c" stroke-width="4"/>`;
+  s += `<polyline points="${c2a.map(p => p.join(",")).join(" ")}" fill="none" stroke="#8a5a1c" stroke-width="4"/><polyline points="${c2b.map(p => p.join(",")).join(" ")}" fill="none" stroke="#8a5a1c" stroke-width="4"/>`;
+  const e1 = c1[40], e2 = c2a[40];
+  s += `<rect x="${e1[0]}" y="${e1[1] - 12}" width="22" height="24" fill="#f0c674" stroke="#8a5a1c" transform="rotate(${tilt * mag} ${e1[0]} ${e1[1]})"/>`;
+  s += `<rect x="${e2[0]}" y="${e2[1] - 6}" width="22" height="52" fill="#f0c674" stroke="#8a5a1c"/>`;
+  s += `<text x="${X0}" y="30" font-size="14">One blade: ${d1.toFixed(1)} mm, tilts ${tilt.toFixed(1)}°</text><text x="${X0}" y="190" font-size="14">Two parallel blades: ${d2.toFixed(2)} mm, no tilt</text>`;
+  if (mag < 1) s += `<text x="${X0}" y="345" font-size="12" fill="#5c5c5c">Deflections drawn ${mag.toFixed(2)} times their size so they fit.</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

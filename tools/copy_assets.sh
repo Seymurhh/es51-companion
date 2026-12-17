@@ -43,4 +43,8 @@ W8="../In-Class Activities/Week 8 - Stress, Stack-ups and GD&T"
 for n in coupons gdt; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W8/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
 cp "$W8/worksheets/W8-Stress-Classwork.pdf" "$W8/worksheets/W8-Stackup-Classwork.pdf" "$W8/worksheets/W8-GDT-Classwork.pdf" assets/worksheets/
 cp "$W8/web/week8_stress.html" "$W8/web/week8_stackup.html" "$W8/web/week8_gdt.html" interactives/
+W9="../In-Class Activities/Week 9 - Compliance and Testing"
+for n in flexure brackets; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W9/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
+cp "$W9/worksheets/W9-Flexure-Classwork.pdf" "$W9/worksheets/W9-Testing-Classwork.pdf" assets/worksheets/
+cp "$W9/web/week9_flexure.html" "$W9/web/week9_brackets.html" interactives/
 echo "assets copied"

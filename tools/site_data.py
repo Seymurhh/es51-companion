@@ -123,6 +123,10 @@ KEY_IDEAS = {
         "errors that partly cancel, and matches what a batch of parts really does. Fits such as H7/g6 set clearance by standard.",
     22: "A position tolerance gives each hole a round zone for its centre. Checked at maximum material condition, a larger "
         "hole earns bonus tolerance, and a functional gauge with pins at the virtual condition checks it in one go.",
+    23: "Not every part should be rigid. A flexure moves by bending, with no play or friction; slots and springs make room "
+        "for adjustment; and wires that cross a moving joint need a loop and a strain relief.",
+    24: "Test like a scientist: predict, change one thing at a time, repeat each test, and look at the evidence before you "
+        "fix anything. Where a crack starts and which way it runs usually names the cause.",
 }
 
 DEMOS = {
@@ -276,6 +280,22 @@ DEMOS = {
          "interactive": ("Position tolerance", "interactives/week8_gdt.html",
                          "The round tolerance zone, MMC, bonus tolerance and the gauge pin size."),
          "worksheet": ("Worksheet: Will the plate pass the gauge?", "assets/worksheets/W8-GDT-Classwork.pdf")},
+    23: {"title": "One blade, or two in parallel",
+         "image": "assets/img/flexure.jpg",
+         "caption": "Rendering of the printed parallel flexure on the desk edge, read on the week 4 gauge.",
+         "text": "Hang a load on a single printed blade and on a pair of parallel blades. The pair is about nine times stiffer, "
+                 "and its platform moves straight down without tilting: a joint with no play.",
+         "interactive": ("Flexures", "interactives/week9_flexure.html",
+                         "Blade size and material against stiffness, tilt and stress for one blade or two."),
+         "worksheet": ("Worksheet: Stiff one way, free the other", "assets/worksheets/W9-Flexure-Classwork.pdf")},
+    24: {"title": "Three brackets, three corners",
+         "image": "assets/img/brackets.jpg",
+         "caption": "Rendering of the three printed corner brackets: sharp (broken), 2 mm and 5 mm fillets.",
+         "text": "Break three brackets that differ only in their inside corner and see where each cracks. Then use the evidence "
+                 "to diagnose failures on a robot.",
+         "interactive": ("Corners and fault finding", "interactives/week9_brackets.html",
+                         "Corner stress with a fillet, and a guide from symptom to test, cause and fix."),
+         "worksheet": ("Worksheet: Why did it crack at the corner?", "assets/worksheets/W9-Testing-Classwork.pdf")},
 }
 
 # Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).

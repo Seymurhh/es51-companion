@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 9: Corners and fault finding</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Why corners crack, and how to find a fault</h1>
+  <p>ES 51 Week 9. A bracket bent at its corner is weakest exactly where the inside corner is sharpest. Predict the breaking pull for each fillet, then use the guide to diagnose your robot's failures.</p>
+</header>
+<main>
+  <section class="card"><h2>Bracket</h2><label class="row"><span>Pull at the top (N)</span> <input type="range" id="F" min="1" max="80" step="0.5" value="20"><span class="val" id="Fv"></span></label><label class="row"><span>Height of the pull above the corner (mm)</span> <input type="range" id="arm" min="10" max="80" step="1" value="32"><span class="val" id="armv"></span></label><label class="row"><span>Leg thickness (mm)</span> <input type="range" id="t" min="2" max="10" step="0.5" value="4"><span class="val" id="tv"></span></label><label class="row"><span>Bracket width (mm)</span> <input type="range" id="w" min="5" max="40" step="1" value="15"><span class="val" id="wv"></span></label><label class="row"><span>Inside fillet radius (mm)</span> <input type="range" id="r" min="0.2" max="8" step="0.1" value="0.2"><span class="val" id="rv"></span></label><label class="row"><span>Strength (MPa)</span> <input type="range" id="S" min="10" max="300" step="5" value="40"><span class="val" id="Sv"></span></label><table id="out"></table><div class="verdict" id="verdict"></div><p class="muted">The bending stress at the corner is M c / I with M = F &times; height, c = t/2 and I = w t&sup3;/12. A fillet spreads the stress: K<sub>t</sub> = 1 + 0.149 (r/t)<sup>&minus;0.748</sup>, an approximate fit to the chart for a shouldered flat bar in bending (a printed &ldquo;sharp&rdquo; corner still has about a 0.2 mm radius).</p></section>
+  <section class="card"><h2>Fault-finding guide</h2><table id="ff"><tr><th style="text-align:left">Symptom</th><th style="text-align:left">Test</th><th style="text-align:left">Likely cause</th><th style="text-align:left">Fix</th></tr><tr><td>Bracket cracked at an inside corner</td><td>Look at the crack: it starts at the corner</td><td>Stress concentration, sharp corner</td><td>Add a fillet of at least the wall thickness / 2</td></tr><tr><td>Printed part split along a layer line</td><td>Crack runs flat between layers</td><td>Load across the layers</td><td>Reprint with the layers along the load</td></tr><tr><td>Wheel slips but the motor runs</td><td>Mark the shaft and the hub; spin by hand</td><td>Set screw on a round shaft</td><td>Flat on the shaft, or a D-bore</td></tr><tr><td>Gears click or skip under load</td><td>Push the gears apart by hand</td><td>Separating force bends the plate (Week 7)</td><td>Stiffer plate, bearings close to the gears</td></tr><tr><td>Motor stalls on the ramp</td><td>Measure the current at the stall</td><td>Ratio too low (Week 6)</td><td>Higher total ratio</td></tr><tr><td>Works on the bench, fails after a few runs</td><td>Repeat the test 10 times; inspect</td><td>Fatigue or loosening screws</td><td>Lock nuts; lower stress; test longer</td></tr></table><p class="muted">Test like a scientist: change one thing at a time, repeat each test at least three times, and write down what you saw before you fix it.</p></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["F","arm","t","w","r","S"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const F = +$("F").value, arm = +$("arm").value, t = +$("t").value, w = +$("w").value, r = +$("r").value, S = +$("S").value;
+  for (const [id, f] of [["F",1],["arm",0],["t",1],["w",0],["r",1],["S",0]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const I = w * t ** 3 / 12, s = F * arm * (t / 2) / I, q = r / t, Kt = 1 + 0.149 * Math.pow(Math.max(q, 0.02), -0.748), smax = Kt * s, Fb = S / (Kt * arm * (t / 2) / I);
+  $("out").innerHTML = `<tr><td>Nominal bending stress</td><td class="n">${s.toFixed(1)} MPa</td></tr><tr><td>K<sub>t</sub> for r/t = ${q.toFixed(2)}</td><td class="n">${Kt.toFixed(2)}</td></tr>
+    <tr><td>Peak stress in the corner</td><td class="n">${smax.toFixed(1)} MPa</td></tr><tr><td>Predicted breaking pull</td><td class="n">${Fb.toFixed(1)} N (${(Fb / 9.81).toFixed(2)} kg)</td></tr>
+    <tr><td>Factor of safety at this pull</td><td class="n">${(S / smax).toFixed(2)}</td></tr>`;
+  const v = $("verdict"); v.textContent = smax >= S ? "Breaks at the corner." : S / smax < 2 ? "Holds, with little margin." : "Holds."; v.className = "verdict " + (S / smax < 2 ? "bad" : "ok");
+}
+draw();
+</script>
+</body>
+</html>
