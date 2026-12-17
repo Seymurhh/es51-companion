@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 3: Tipping on a ramp</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:360px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:8px 0; font-size:14px; }
+  select, input[type=number] { padding:4px; font-size:14px; } input[type=number] { width:80px; }
+  label.row input[type=range] { flex:1; }
+  .val { min-width:56px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tipping on a ramp</h1>
+  <p>ES 51 Week 3. The printed model faces up the ramp with its rear wheels against the stop lip. It tips backward when the line of its weight passes behind the rear wheels.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>The model</h2>
+    <label class="row">Model mass, weighed (g) <input type="number" id="m0" value="30" step="1"></label>
+    <p class="muted">Model's own centre of mass (from CAD): 60 mm from the rear edge, 24.7 mm above the ground. Wheels touch at 12 mm and 108 mm.</p>
+    <h2 style="margin-top:12px">Weight stacks on the mast</h2>
+    <label class="row">Stack 1 (g) <input type="number" id="m1" value="50" step="1"> at <select id="p1"></select></label>
+    <label class="row">Stack 2 (g) <input type="number" id="m2" value="0" step="1"> at <select id="p2"></select></label>
+    <label class="row">Ramp angle <input type="range" id="th" min="0" max="70" step="0.5" value="20"><span class="val" id="thv"></span></label>
+    <table id="out"></table>
+    <div class="verdict" id="verdict"></div>
+  </section>
+  <section class="card">
+    <h2>Side view with the free-body diagram</h2>
+    <svg id="svg" viewBox="0 0 760 520"></svg>
+    <p class="muted">Black: weight acting at the centre of mass (dot). Blue: the ramp pushing on the wheels, at right angles to the ramp. Orange: the stop lip holding the rear wheels. The front-wheel force falls to zero at the tipping angle.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const COM0 = [60, 24.68], REAR = 12, FRONT = 108, g = 9.81;
+const HOLES = []; for (const x of [50, 60, 70]) for (const z of [30, 50, 70, 90]) HOLES.push([x, z]);
+for (const id of ["p1", "p2"]) $(id).innerHTML = HOLES.map(([x, z], i) => `<option value="${i}">x ${x}, height ${z} mm</option>`).join("");
+$("p1").value = 1; $("p2").value = 7;
+["m0", "m1", "m2", "p1", "p2", "th"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const m = [+$("m0").value, +$("m1").value, +$("m2").value], P = [COM0, HOLES[+$("p1").value], HOLES[+$("p2").value]];
+  const M = m.reduce((a, b) => a + b, 0), xb = m.reduce((s, mi, i) => s + mi * P[i][0], 0) / M, zb = m.reduce((s, mi, i) => s + mi * P[i][1], 0) / M;
+  const a = xb - REAR, tipDeg = Math.atan2(a, zb) * 180 / Math.PI, th = +$("th").value, t = th * Math.PI / 180;
+  $("thv").textContent = th.toFixed(1) + "°";
+  const W = M / 1000 * g, Nf = W * (Math.cos(t) * a - Math.sin(t) * zb) / (FRONT - REAR), Nr = W * Math.cos(t) - Nf, Fl = W * Math.sin(t);
+  const tipped = Nf < 0;
+  $("out").innerHTML = `<tr><td>Total mass</td><td class="n">${M.toFixed(0)} g</td></tr>
+    <tr><td>Centre of mass: from rear edge, height</td><td class="n">${xb.toFixed(1)} mm, ${zb.toFixed(1)} mm</td></tr>
+    <tr><td>Tipping angle: tan&theta; = (x &minus; 12) / height</td><td class="n">${tipDeg.toFixed(1)}°</td></tr>
+    <tr><td>Front wheels push on ramp</td><td class="n">${tipped ? "0 (lifted)" : Nf.toFixed(3) + " N"}</td></tr>
+    <tr><td>Rear wheels push on ramp</td><td class="n">${(tipped ? W * Math.cos(t) : Nr).toFixed(3)} N</td></tr>
+    <tr><td>Stop lip holds back</td><td class="n">${Fl.toFixed(3)} N</td></tr>`;
+  const v = $("verdict");
+  v.textContent = tipped ? `Tips over: ${th.toFixed(1)}° is past the tipping angle of ${tipDeg.toFixed(1)}°.` : `Stays up. Margin to tipping: ${(tipDeg - th).toFixed(1)}°.`;
+  v.className = "verdict " + (tipped ? "bad" : "ok");
+  // drawing: ramp pivots at (O), model frame rotated by theta (or by the tip angle once tipped, pivoting on the rear wheel)
+  const S = 3.2, O = [120, 450];
+  const rot = (x, z, ang) => [x * Math.cos(ang) - z * Math.sin(ang), x * Math.sin(ang) + z * Math.cos(ang)];
+  const toScr = ([x, z]) => [O[0] + x * S, O[1] - z * S];
+  const ramp = (x, z) => toScr(rot(x + 10, z, t));             // model x = 0 (back of the rear wheel) rests on the stop lip at ramp x = 10
+  let tipExtra = 0; if (tipped) tipExtra = Math.min(0.35, (t * 180 / Math.PI - tipDeg) * Math.PI / 180);
+  const model = (x, z) => { const [x1, z1] = rot(x - REAR, z, tipExtra); return ramp(x1 + REAR, z1); };
+  let s = `<line x1="${O[0] - 40}" y1="${O[1]}" x2="740" y2="${O[1]}" stroke="#bbb"/>`;
+  const r0 = toScr(rot(0, 0, t)), r1 = toScr(rot(190, 0, t)), r2 = toScr(rot(190, -6, t)), r3 = toScr(rot(0, -6, t));
+  s += `<polygon points="${[r0, r1, r2, r3].map(p => p.join(",")).join(" ")}" fill="#d9c49a" stroke="#8a6a35"/>`;
+  const l0 = ramp(4, 0), l1 = ramp(4, 20), l2 = ramp(10, 20), l3 = ramp(10, 0);
+  s += `<polygon points="${[l0, l1, l2, l3].map(p => p.join(",")).join(" ")}" fill="#c8a96a" stroke="#8a6a35"/>`;
+  for (const [ang, lab] of [[15, "15°"], [30, "30° (Turf Wars)"]]) { const e = toScr(rot(200, 0, ang * Math.PI / 180)); s += `<line x1="${O[0]}" y1="${O[1]}" x2="${e[0]}" y2="${e[1]}" stroke="#ccc" stroke-dasharray="4 4"/><text x="${e[0] + 4}" y="${e[1]}" font-size="12" fill="#999">${lab}</text>`; }
+  // chassis plate, wheels, mast
+  const poly = pts => `<polygon points="${pts.map(([x, z]) => model(x, z).join(",")).join(" ")}" fill="#f0c674" stroke="#8a5a1c"/>`;
+  s += poly([[0, 12], [120, 12], [120, 16], [0, 16]]) + poly([[40, 16], [80, 16], [80, 104], [40, 104]]);
+  for (const xw of [REAR, FRONT]) {                                   // half-disc wheels under the plate, as printed
+    const pts = []; for (let k = 0; k <= 30; k++) { const a = Math.PI + Math.PI * k / 30; pts.push([xw + 12 * Math.cos(a), 12 + 12 * Math.sin(a)]); }
+    s += `<polygon points="${pts.map(([x, z]) => model(x, z).join(",")).join(" ")}" fill="#e8b85c" stroke="#8a5a1c" stroke-width="1.5"/>`;
+  }
+  HOLES.forEach(([x, z]) => { const c = model(x, z); s += `<circle cx="${c[0]}" cy="${c[1]}" r="${2.25 * S}" fill="#fff" stroke="#8a5a1c"/>`; });
+  [1, 2].forEach(i => { if (m[i] > 0) { const c = model(...P[i]); s += `<circle cx="${c[0]}" cy="${c[1]}" r="${7 + Math.sqrt(m[i])}" fill="#777" stroke="#333"/>`; } });
+  // centre of mass and weight vector (vertical)
+  const cm = model(xb, zb), Lw = 110;
+  s += `<line x1="${cm[0]}" y1="${cm[1]}" x2="${cm[0]}" y2="${O[1] + 10}" stroke="${tipped ? "#b3261e" : "#1b1b1b"}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+  s += arrow(cm, [cm[0], cm[1] + Lw], "#1b1b1b", 3) + `<circle cx="${cm[0]}" cy="${cm[1]}" r="6" fill="#1b1b1b"/><text x="${cm[0] + 10}" y="${cm[1] + Lw}" font-size="13">W = ${W.toFixed(2)} N</text>`;
+  // normal forces at contacts (perpendicular to ramp), lip force along the ramp
+  // ramp reaction at each wheel: at right angles to the ramp, pointing into the model; arrow length proportional to force
+  const kN = 110 / Math.max(W, 1e-6), nS = [-Math.sin(t), -Math.cos(t)];          // ramp normal in screen coordinates
+  for (const [xw, N, lab] of [[REAR, tipped ? W * Math.cos(t) : Nr, "N rear"], [FRONT, tipped ? 0 : Nf, "N front"]]) {
+    const c = model(xw, 0);
+    if (N <= 1e-6) { s += `<text x="${c[0] - 10}" y="${c[1] + 22}" font-size="13" fill="#b3261e">${lab} = 0</text>`; continue; }
+    const tail = [c[0] - nS[0] * N * kN, c[1] - nS[1] * N * kN];
+    s += arrow(tail, c, "#1f5fa8", 3) + `<text x="${tail[0] + 8}" y="${tail[1]}" font-size="13" fill="#1f5fa8">${lab}</text>`;
+  }
+  // stop lip pushes the rear wheel up the ramp
+  const lc = model(0, 12), dir = [Math.cos(t), -Math.sin(t)];
+  s += arrow([lc[0] - dir[0] * Fl * kN, lc[1] - dir[1] * Fl * kN], lc, "#a15c00", 3);
+  $("svg").innerHTML = `<defs>${["#1b1b1b", "#1f5fa8", "#a15c00"].map(c => `<marker id="m${c.slice(1)}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="${c}"/></marker>`).join("")}</defs>` + s;
+}
+function arrow(a, b, col, w) { return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col}" stroke-width="${w}" marker-end="url(#m${col.slice(1)})"/>`; }
+draw();
+</script>
+</body>
+</html>

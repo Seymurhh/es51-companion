@@ -91,6 +91,12 @@ KEY_IDEAS = {
        "variables and stable references, so a change in one number updates the part the way you mean.",
     6: "Laser cutting and 3D printing each change your part in a predictable way: the laser removes a kerf, and a print "
        "is weaker across its layers. Measure both once, then design for them.",
+    7: "Lathes and mills cut with tools of a real size and shape. Set the spindle speed from the cutting speed and "
+       "tool diameter, and design every inside corner, slot and pocket so a real tool can reach it.",
+    8: "Good design starts from requirements you can check: what the robot must do, by how much, under which limits. "
+       "Generate many concepts, compare them against the requirements, and build quick prototypes to answer questions.",
+    9: "A free-body diagram shows every force on a part. A vehicle tips when the vertical line through its centre of "
+       "mass passes outside its wheels, so where you put the heavy parts decides how steep a ramp it can climb.",
 }
 
 DEMOS = {
@@ -127,6 +133,23 @@ DEMOS = {
         "interactive": ("Laser and print rules", "interactives/week2_laser_print_rules.html",
                         "Turn your kerf measurement into slot and hole sizes, and see why layers matter."),
         "worksheet": ("Worksheet: Designing for the laser and the printer", "assets/worksheets/W2-DFM-Classwork.pdf")},
+    7: {"title": "Pockets, slots and a dummy end mill",
+        "image": "assets/img/machining_kit.jpg",
+        "caption": "Rendering of the printed machining samples and a dummy 6 mm end mill.",
+        "text": "Drop a round end mill into a sharp-cornered pocket and a rounded one, and see what it can and cannot cut. "
+                "Then decide how to change a slot that is too deep and an undercut no straight tool can reach, and set "
+                "the spindle speed and feed for a real cut.",
+        "interactive": ("Machining check", "interactives/week3_machining.html",
+                        "Speeds and feeds for the mill and lathe, and a corner and reach checker."),
+        "worksheet": ("Worksheet: Can a real tool make it?", "assets/worksheets/W3-Machining-Classwork.pdf")},
+    9: {"title": "A tipping model on a ramp",
+        "image": "assets/img/tipping.jpg",
+        "caption": "Rendering of the tipping model on the ramp, with a weight stack high on the mast.",
+        "text": "Hang weights on the model's mast, predict the angle at which it tips over backward from its centre of "
+                "mass, then raise the ramp and measure it with the angle gauge. Will it survive the 30\u00b0 Turf Wars ramp?",
+        "interactive": ("Tipping on a ramp", "interactives/week3_tipping.html",
+                        "Place the weights, tilt the ramp and watch the free-body diagram."),
+        "worksheet": ("Worksheet: When does it tip?", "assets/worksheets/W3-Tipping-Classwork.pdf")},
 }
 
 # Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).

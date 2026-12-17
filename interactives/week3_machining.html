@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 3: Machining check</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; --warn:#a15c00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  nav { display:flex; gap:6px; padding:10px 20px; background:#fff; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  nav button, .pill { border:1px solid var(--line); background:#fff; padding:7px 14px; border-radius:18px; cursor:pointer; font-size:14px; color:var(--ink); }
+  nav button.on, .pill.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  main { padding:14px 20px; max-width:1150px; }
+  .grid { display:grid; grid-template-columns:360px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:8px 0; font-size:14px; }
+  select, input[type=number] { padding:4px; font-size:14px; } input[type=number] { width:90px; }
+  label.row input[type=range] { flex:1; }
+  .val { min-width:70px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:15px; width:100%; } td { padding:6px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .muted { color:var(--muted); font-size:13px; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  svg { width:100%; height:auto; background:#fff; }
+  .hidden { display:none; }
+  @media (max-width: 860px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Machining check</h1>
+  <p>ES 51 Week 3. Before you take a part to the lathe or the mill: pick a spindle speed and feed, and check that a real tool can reach every corner and pocket.</p>
+</header>
+<nav id="tabs"><button data-t="sf" class="on">1. Speeds and feeds</button><button data-t="cr">2. Corners and reach</button></nav>
+<main>
+<section id="t-sf">
+  <div class="grid">
+    <div class="card">
+      <h2>Your cut</h2>
+      <div style="margin:6px 0"><button class="pill on" data-m="mill">Mill (end mill)</button> <button class="pill" data-m="lathe">Lathe (turning)</button></div>
+      <label class="row">Workpiece <select id="mat">
+        <option value="al">Aluminium 6061</option><option value="ac">Acetal (Delrin)</option><option value="pm">Acrylic</option>
+        <option value="st">Mild steel</option><option value="wx">Machining wax</option></select></label>
+      <label class="row">Tool <select id="tool"><option value="hss">High-speed steel (HSS)</option><option value="cb">Carbide</option></select></label>
+      <label class="row"><span id="dLab">Tool diameter (mm)</span> <input type="number" id="D" value="6" step="0.5" min="0.5"></label>
+      <label class="row" id="zRow">Number of flutes <input type="number" id="z" value="2" step="1" min="1"></label>
+      <label class="row">Machine top speed (rpm) <input type="number" id="nmax" value="3000" step="100"></label>
+      <label class="row">Length of one pass (mm) <input type="number" id="L" value="30" step="1"></label>
+      <p class="muted">Cutting speeds and chip loads here are typical starting values for small manual machines. Always check the shop's chart and listen to the cut.</p>
+    </div>
+    <div class="card">
+      <h2>Result</h2>
+      <table id="sfOut"></table>
+      <p class="muted" id="sfHow"></p>
+    </div>
+  </div>
+</section>
+<section id="t-cr" class="hidden">
+  <div class="grid">
+    <div class="card">
+      <h2>Pocket corners</h2>
+      <label class="row">End mill diameter <input type="range" id="tD" min="2" max="12" step="0.5" value="6"><span class="val" id="tDv"></span></label>
+      <label class="row">Corner radius on the drawing <input type="range" id="rc" min="0" max="6" step="0.1" value="0"><span class="val" id="rcv"></span></label>
+      <div class="verdict" id="cornerV"></div>
+      <h2 style="margin-top:14px">Slot reach</h2>
+      <label class="row">Slot width (mm) <input type="number" id="sw" value="4" step="0.5"></label>
+      <label class="row">Slot depth (mm) <input type="number" id="sd" value="20" step="1"></label>
+      <div class="verdict" id="reachV"></div>
+      <p class="muted">A standard end mill cuts about three diameters deep; longer tools bend, chatter and break. Undercuts such as T-slots cannot be reached by any straight tool from above.</p>
+    </div>
+    <div class="card">
+      <h2>Top view of the pocket, with the tool in a corner</h2>
+      <svg id="pocketSvg" viewBox="0 0 640 420"></svg>
+      <p class="muted">Red: material the tool cannot reach. The tool's radius is the smallest inside corner it can leave.</p>
+    </div>
+  </div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["sf", "cr"].forEach(t => $("t-" + t).classList.toggle("hidden", t !== b.dataset.t));
+});
+if (location.hash === "#corners") document.querySelector('#tabs button[data-t=cr]').click();
+// typical starting values: cutting speed v_c in m/min [HSS, carbide]; chip load per tooth as a fraction of diameter; lathe feed mm/rev
+const MAT = {
+  al: { name: "aluminium 6061", vc: [90, 250], fzD: 0.005, frev: 0.10 },
+  ac: { name: "acetal", vc: [90, 200], fzD: 0.008, frev: 0.12 },
+  pm: { name: "acrylic", vc: [60, 150], fzD: 0.008, frev: 0.10 },
+  st: { name: "mild steel", vc: [25, 100], fzD: 0.0025, frev: 0.08 },
+  wx: { name: "machining wax", vc: [60, 150], fzD: 0.01, frev: 0.15 },
+};
+let mode = "mill";
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll("[data-m]").forEach(x => x.classList.toggle("on", x === b)); sf(); });
+["mat", "tool", "D", "z", "nmax", "L"].forEach(id => $(id).oninput = sf);
+function sf() {
+  const m = MAT[$("mat").value], ti = $("tool").value === "hss" ? 0 : 1, D = +$("D").value, z = +$("z").value, nmax = +$("nmax").value, L = +$("L").value;
+  $("dLab").textContent = mode === "mill" ? "Tool diameter (mm)" : "Bar diameter (mm)";
+  $("zRow").style.display = mode === "mill" ? "flex" : "none";
+  const vc = m.vc[ti], nIdeal = 1000 * vc / (Math.PI * D), n = Math.min(nIdeal, nmax);
+  let rows = `<tr><td>Cutting speed v<sub>c</sub> (${m.name}, ${ti ? "carbide" : "HSS"})</td><td class="n">${vc} m/min</td></tr>
+              <tr><td>Spindle speed n = 1000 v<sub>c</sub> / (&pi; D)</td><td class="n">${Math.round(nIdeal)} rpm</td></tr>`;
+  if (nIdeal > nmax) rows += `<tr><td>Machine limit: run at</td><td class="n">${Math.round(n)} rpm</td></tr>`;
+  let F, how;
+  if (mode === "mill") {
+    const fz = m.fzD * D; F = n * z * fz;
+    rows += `<tr><td>Chip load per tooth f<sub>z</sub></td><td class="n">${fz.toFixed(3)} mm</td></tr><tr><td>Feed rate F = n &times; flutes &times; f<sub>z</sub></td><td class="n">${Math.round(F)} mm/min</td></tr>`;
+    how = "Spindle speed sets how fast the cutting edge moves through the material; feed rate sets how thick a chip each tooth takes. Too slow a feed rubs and heats the tool; too fast breaks it.";
+  } else {
+    F = n * m.frev;
+    rows += `<tr><td>Feed per revolution</td><td class="n">${m.frev.toFixed(2)} mm/rev</td></tr><tr><td>Carriage feed F = n &times; feed/rev</td><td class="n">${Math.round(F)} mm/min</td></tr>`;
+    how = "On the lathe the work spins, so the speed uses the bar diameter. Use the largest diameter you will cut, and re-check when you turn it much smaller.";
+  }
+  const t = L / F;
+  rows += `<tr><td>Time for one ${L} mm pass</td><td class="n">${t < 1 ? (t * 60).toFixed(0) + " s" : t.toFixed(1) + " min"}</td></tr>`;
+  $("sfOut").innerHTML = rows; $("sfHow").textContent = how;
+}
+sf();
+["tD", "rc", "sw", "sd"].forEach(id => $(id).oninput = cr);
+function cr() {
+  const D = +$("tD").value, r = D / 2, rc = +$("rc").value;
+  $("tDv").textContent = D.toFixed(1) + " mm"; $("rcv").textContent = rc.toFixed(1) + " mm";
+  // pocket 30 x 20 mm drawn, scale 14 px/mm
+  const S = 14, X0 = 110, Y0 = 70, W = 30, H = 20, X = x => X0 + x * S, Y = y => Y0 + y * S;
+  let g = `<rect x="${X(-4)}" y="${Y(-4)}" width="${(W + 8) * S}" height="${(H + 8) * S}" fill="#e8d9bd" stroke="#8a6a35"/>`;
+  // drawn pocket (with corner radius rc)
+  g += `<rect x="${X(0)}" y="${Y(0)}" width="${W * S}" height="${H * S}" rx="${rc * S}" fill="#fff" stroke="#1b1b1b" stroke-dasharray="6 4"/>`;
+  // what the tool can actually cut: corners rounded to max(rc, r)
+  const eff = Math.max(rc, r);
+  g += `<rect x="${X(0)}" y="${Y(0)}" width="${W * S}" height="${H * S}" rx="${eff * S}" fill="#fff" stroke="#1f5fa8" stroke-width="2"/>`;
+  if (eff > rc + 1e-9) {
+    // shade leftover in each corner: drawn corner minus cut corner
+    for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]]) {
+      const ax = cx + sx * eff, ay = cy + sy * eff;
+      const p = `M ${X(cx + sx * rc)} ${Y(cy)} L ${X(ax)} ${Y(cy)} A ${eff * S} ${eff * S} 0 0 ${sx * sy > 0 ? 0 : 1} ${X(cx)} ${Y(ay)} L ${X(cx)} ${Y(cy + sy * rc)} ${rc > 0 ? `A ${rc * S} ${rc * S} 0 0 ${sx * sy > 0 ? 1 : 0} ${X(cx + sx * rc)} ${Y(cy)}` : `L ${X(cx)} ${Y(cy)}`} Z`;
+      g += `<path d="${p}" fill="#b3261e" opacity="0.55"/>`;
+    }
+  }
+  g += `<circle cx="${X(eff)}" cy="${Y(eff)}" r="${r * S}" fill="#9fb8d6" opacity="0.6" stroke="#1f5fa8"/><circle cx="${X(eff)}" cy="${Y(eff)}" r="2" fill="#1f5fa8"/>`;
+  g += `<text x="${X(W / 2)}" y="${Y(H) + 52}" font-size="14" text-anchor="middle" fill="#555">dashed: drawn pocket 30 &times; 20 mm; blue: what a ${D} mm end mill cuts</text>`;
+  $("pocketSvg").innerHTML = g;
+  const cv = $("cornerV");
+  if (rc + 1e-9 < r) { cv.textContent = `Cannot cut: the corner radius must be at least ${r.toFixed(1)} mm (the tool radius).`; cv.className = "verdict bad"; }
+  else if (rc < 1.1 * r) { cv.textContent = "Can cut, but the tool wraps fully into the corner and chatters: make the radius about 10% larger than the tool radius."; cv.className = "verdict warn"; }
+  else { cv.textContent = "Good: the tool can cut this corner cleanly."; cv.className = "verdict ok"; }
+  const sw = +$("sw").value, sd = +$("sd").value, maxD = sw, depth = 3 * maxD, rv = $("reachV");
+  if (sd <= depth) { rv.textContent = `Reachable: a ${maxD} mm end mill cuts about ${depth.toFixed(0)} mm deep.`; rv.className = "verdict ok"; }
+  else { rv.textContent = `Too deep: the widest tool that fits (${maxD} mm) reaches about ${depth.toFixed(0)} mm. Widen the slot or make it shallower.`; rv.className = "verdict bad"; }
+}
+cr();
+</script>
+</body>
+</html>

@@ -15,4 +15,9 @@ sips -s format jpeg -s formatOptions 82 -Z 1400 "$W2/previews/render_tolerance_k
 sips -s format jpeg -s formatOptions 82 -Z 1400 "$W2/previews/render_dfm_kit.png" --out assets/img/dfm_kit.jpg >/dev/null
 cp "$W2/worksheets/W2-Tolerances-Classwork.pdf" "$W2/worksheets/W2-DFM-Classwork.pdf" assets/worksheets/
 cp "$W2/web/week2_tolerance_lab.html" "$W2/web/week2_laser_print_rules.html" interactives/
+W3="../In-Class Activities/Week 3 - Machining and Statics"
+sips -s format jpeg -s formatOptions 82 -Z 1400 "$W3/previews/render_machining_kit.png" --out assets/img/machining_kit.jpg >/dev/null
+sips -s format jpeg -s formatOptions 82 -Z 1400 "$W3/previews/render_tipping.png" --out assets/img/tipping.jpg >/dev/null
+cp "$W3/worksheets/W3-Machining-Classwork.pdf" "$W3/worksheets/W3-Tipping-Classwork.pdf" assets/worksheets/
+cp "$W3/web/week3_machining.html" "$W3/web/week3_tipping.html" interactives/
 echo "assets copied"
