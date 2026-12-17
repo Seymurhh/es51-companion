@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 5: Motor curve from a lift test</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  input[type=number] { width:80px; padding:4px; font-size:14px; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td, th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:right; }
+  th:first-child, td:first-child { text-align:left; } td.b { font-weight:700; }
+  button { padding:4px 10px; font-size:13px; border:1px solid var(--line); background:#f4f4f4; border-radius:5px; cursor:pointer; }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>A motor's curve from a lift test</h1>
+  <p>ES 51 Week 5. A gearmotor lifts a load on a string wound on a drum. The load sets the torque, T = m g r; the lift speed gives the shaft speed, &omega; = v / r. A DC motor's points fall on a straight line from stall to free speed.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Your test</h2>
+    <label class="row">Drum radius r (mm) <input type="number" id="r" value="10" step="0.5"></label>
+    <label class="row">Lift height (m) <input type="number" id="H" value="0.5" step="0.05"></label>
+    <table id="tab"><thead><tr><th>Load (g)</th><th>Time (s)</th><th>T (N&middot;m)</th><th>&omega; (rad/s)</th><th>P (W)</th></tr></thead><tbody></tbody></table>
+    <p><button id="add">Add a row</button> <button id="ex">Example data</button> <button id="clr">Clear</button></p>
+    <h2>Fitted line</h2>
+    <table id="fit"></table>
+    <p class="muted">The line is a least-squares fit of &omega; against T. Where it meets the torque axis is the stall torque T<sub>s</sub>; where it meets the speed axis is the free speed &omega;<sub>0</sub>. Power P = T&omega; is largest at T<sub>s</sub>/2, where it equals T<sub>s</sub>&omega;<sub>0</sub>/4.</p>
+  </section>
+  <section class="card">
+    <h2>Speed and power against torque</h2>
+    <svg id="svg" viewBox="0 0 720 470"></svg>
+    <p class="muted">Dots: your measurements. Blue line: speed. Orange curve: power. The example data are typical of a 1:48 hobby gearmotor on 6 V (free speed about 200 rpm, stall torque about 0.08 N&middot;m); your motor and batteries will differ.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id), g = 9.81;
+let rows = [[200, 3.4], [400, 5.2]];
+const EX = [[100, 2.8], [200, 3.4], [300, 4.1], [400, 5.2], [600, 9.9]];
+$("add").onclick = () => { rows.push([0, 0]); draw(); };
+$("ex").onclick = () => { rows = EX.map(r => [...r]); draw(); };
+$("clr").onclick = () => { rows = [[0, 0]]; draw(); };
+["r", "H"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const r = +$("r").value / 1000, H = +$("H").value;
+  const pts = rows.map(([m, t]) => { const T = m / 1000 * g * r, w = t > 0 ? H / t / r : NaN; return { m, t, T, w, P: T * w }; });
+  $("tab").querySelector("tbody").innerHTML = pts.map((p, i) => `<tr><td><input type="number" data-i="${i}" data-k="0" value="${p.m}" step="50"></td><td><input type="number" data-i="${i}" data-k="1" value="${p.t}" step="0.1"></td><td>${p.T.toFixed(4)}</td><td>${isNaN(p.w) ? "" : p.w.toFixed(2)}</td><td>${isNaN(p.P) ? "" : p.P.toFixed(3)}</td></tr>`).join("");
+  document.querySelectorAll("#tab input").forEach(el => el.onchange = e => { rows[+e.target.dataset.i][+e.target.dataset.k] = +e.target.value; draw(); });
+  const good = pts.filter(p => p.t > 0 && p.m > 0);
+  let Ts = NaN, w0 = NaN;
+  if (good.length >= 2) {
+    const n = good.length, mx = good.reduce((s, p) => s + p.T, 0) / n, my = good.reduce((s, p) => s + p.w, 0) / n;
+    const sxy = good.reduce((s, p) => s + (p.T - mx) * (p.w - my), 0), sxx = good.reduce((s, p) => s + (p.T - mx) ** 2, 0);
+    const k = sxy / sxx; w0 = my - k * mx; Ts = -w0 / k;
+  }
+  const ok = isFinite(Ts) && Ts > 0 && w0 > 0;
+  $("fit").innerHTML = ok ? `<tr><td>Free speed &omega;<sub>0</sub></td><td class="b">${w0.toFixed(1)} rad/s = ${(w0 * 60 / 2 / Math.PI).toFixed(0)} rpm</td></tr>
+    <tr><td>Stall torque T<sub>s</sub></td><td class="b">${Ts.toFixed(4)} N&middot;m</td></tr>
+    <tr><td>Maximum power, at T<sub>s</sub>/2</td><td class="b">${(Ts * w0 / 4).toFixed(3)} W</td></tr>
+    <tr><td>Load for maximum power on this drum</td><td class="b">${(Ts / 2 / (g * r) * 1000).toFixed(0)} g</td></tr>` : `<tr><td>Enter at least two loads with their times.</td></tr>`;
+  // plot
+  const Tmax = Math.max(ok ? Ts * 1.05 : 0, ...good.map(p => p.T * 1.15), 0.01), Wmax = Math.max(ok ? w0 * 1.1 : 0, ...good.map(p => p.w * 1.15), 1);
+  const Pmax = ok ? Ts * w0 / 4 * 1.4 : Math.max(...good.map(p => p.P), 0.1) * 1.4;
+  const X = T => 70 + T / Tmax * 580, Y = w => 410 - w / Wmax * 370, YP = P => 410 - P / Pmax * 370;
+  let s = `<line x1="70" y1="410" x2="660" y2="410" stroke="#333"/><line x1="70" y1="40" x2="70" y2="410" stroke="#333"/><line x1="650" y1="40" x2="650" y2="410" stroke="#c77700"/>`;
+  for (let i = 0; i <= 5; i++) { const T = Tmax * i / 5, w = Wmax * i / 5, P = Pmax * i / 5;
+    s += `<text x="${X(T)}" y="428" font-size="12" text-anchor="middle">${T.toFixed(3)}</text><text x="62" y="${Y(w) + 4}" font-size="12" text-anchor="end">${w.toFixed(1)}</text><text x="656" y="${YP(P) + 4}" font-size="12" fill="#c77700">${P.toFixed(2)}</text>`; }
+  s += `<text x="360" y="455" font-size="13" text-anchor="middle">Torque T (N&middot;m)</text><text x="16" y="225" font-size="13" transform="rotate(-90 16 225)" text-anchor="middle">Speed &omega; (rad/s)</text><text x="705" y="225" font-size="13" fill="#c77700" transform="rotate(90 705 225)" text-anchor="middle">Power P (W)</text>`;
+  if (ok) {
+    s += `<line x1="${X(0)}" y1="${Y(w0)}" x2="${X(Ts)}" y2="${Y(0)}" stroke="#1f5fa8" stroke-width="2.5"/>`;
+    let d = ""; for (let i = 0; i <= 60; i++) { const T = Ts * i / 60, P = T * w0 * (1 - T / Ts); d += `${i ? "L" : "M"}${X(T)},${YP(P)} `; }
+    s += `<path d="${d}" fill="none" stroke="#c77700" stroke-width="2.5"/><line x1="${X(Ts / 2)}" y1="${YP(Ts * w0 / 4)}" x2="${X(Ts / 2)}" y2="410" stroke="#c77700" stroke-dasharray="4 4"/>`;
+    s += `<text x="${X(Ts / 2) + 6}" y="${YP(Ts * w0 / 4) - 8}" font-size="12" fill="#c77700">max power at T<tspan baseline-shift="sub" font-size="9">s</tspan>/2</text>`;
+  }
+  for (const p of good) s += `<circle cx="${X(p.T)}" cy="${Y(p.w)}" r="6" fill="#1b1b1b"/><circle cx="${X(p.T)}" cy="${YP(p.P)}" r="4" fill="#c77700"/>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 5: Choosing a gear ratio</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Choosing a gear ratio</h1>
+  <p>ES 51 Week 5. A gear pair with ratio G = z<sub>out</sub>/z<sub>in</sub> multiplies torque by G (less friction) and divides speed by G. Too little ratio and the motor stalls on the ramp; too much and the robot crawls. The fastest climb puts the motor at half its stall torque.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Motor (each)</h2>
+    <label class="row"><span>Stall torque (N&middot;m)</span> <input type="number" id="Ts" value="0.0785" step="0.005"></label>
+    <label class="row">Free speed (rpm) <input type="number" id="n0" value="200" step="10"></label>
+    <h2 style="margin-top:12px">Robot and ramp</h2>
+    <label class="row">Robot mass (kg) <input type="range" id="M" min="0.5" max="4" step="0.1" value="1.5"><span class="val" id="Mv"></span></label>
+    <label class="row">Ramp angle (&deg;) <input type="range" id="th" min="0" max="40" step="1" value="30"><span class="val" id="thv"></span></label>
+    <label class="row">Wheel radius (mm) <input type="range" id="rw" min="15" max="60" step="1" value="30"><span class="val" id="rwv"></span></label>
+    <label class="row">Driving motors <input type="number" id="nm" value="2" min="1" max="4" step="1"></label>
+    <label class="row">Gear efficiency &eta; <input type="number" id="eta" value="0.9" step="0.05" min="0.3" max="1"></label>
+    <h2 style="margin-top:12px">Your gear ratio</h2>
+    <label class="row">G <input type="range" id="G" min="0.5" max="12" step="0.1" value="3"><span class="val" id="Gv"></span></label>
+    <table id="out"></table>
+    <div class="verdict" id="verdict"></div>
+  </section>
+  <section class="card">
+    <h2>Climb speed against gear ratio</h2>
+    <svg id="svg" viewBox="0 0 720 440"></svg>
+    <p class="muted">Each motor must give T<sub>m</sub> = (m g sin&theta; &times; r<sub>wheel</sub>) / (n G &eta;). Its speed is then &omega; = &omega;<sub>0</sub>(1 &minus; T<sub>m</sub>/T<sub>s</sub>), and the robot moves at v = &omega; r<sub>wheel</sub>/G. Rolling resistance is ignored. The default motor values are typical of a 1:48 hobby gearmotor on 6 V.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id), g = 9.81;
+["Ts", "n0", "M", "th", "rw", "nm", "eta", "G"].forEach(id => $(id).oninput = draw);
+function speed(G, p) { const Tm = p.TL / (G * p.eta); return Tm >= p.Ts ? 0 : p.w0 * (1 - Tm / p.Ts) * p.rw / G; }
+function draw() {
+  const p = { Ts: +$("Ts").value, w0: +$("n0").value * 2 * Math.PI / 60, rw: +$("rw").value / 1000, eta: +$("eta").value };
+  const M = +$("M").value, th = +$("th").value, nm = Math.max(1, +$("nm").value), G = +$("G").value;
+  $("Mv").textContent = M.toFixed(1); $("thv").textContent = th; $("rwv").textContent = (p.rw * 1000).toFixed(0); $("Gv").textContent = G.toFixed(1);
+  const F = M * g * Math.sin(th * Math.PI / 180); p.TL = F * p.rw / nm;
+  const Gbest = Math.max(2 * p.TL / (p.eta * p.Ts), 0.5), v = speed(G, p), Tm = p.TL / (G * p.eta);
+  $("out").innerHTML = `<tr><td>Force up the ramp</td><td class="n">${F.toFixed(2)} N</td></tr>
+    <tr><td>Wheel torque per motor</td><td class="n">${p.TL.toFixed(4)} N&middot;m</td></tr>
+    <tr><td>Motor torque at G = ${G.toFixed(1)}</td><td class="n">${Tm.toFixed(4)} N&middot;m (${(100 * Tm / p.Ts).toFixed(0)}% of stall)</td></tr>
+    <tr><td>Climb speed</td><td class="n">${v.toFixed(3)} m/s</td></tr>
+    <tr><td>Best ratio, motor at T<sub>s</sub>/2</td><td class="n">G = ${Gbest.toFixed(2)}, ${speed(Gbest, p).toFixed(3)} m/s</td></tr>`;
+  const vd = $("verdict");
+  vd.textContent = v <= 0 ? "Stalls: the motors cannot give that much torque. Raise G." : `Climbs at ${(v * 100).toFixed(1)} cm/s.`;
+  vd.className = "verdict " + (v <= 0 ? "bad" : "ok");
+  const Gmax = 12, vmax = Math.max(...Array.from({ length: 120 }, (_, i) => speed(0.5 + i * 0.1, p)), 0.01) * 1.15;
+  const X = x => 70 + (x - 0.5) / (Gmax - 0.5) * 600, Y = y => 390 - y / vmax * 350;
+  let s = `<line x1="70" y1="390" x2="680" y2="390" stroke="#333"/><line x1="70" y1="40" x2="70" y2="390" stroke="#333"/>`;
+  for (let k = 1; k <= 12; k++) s += `<text x="${X(k)}" y="408" font-size="12" text-anchor="middle">${k}</text>`;
+  for (let i = 0; i <= 5; i++) s += `<text x="62" y="${Y(vmax * i / 5) + 4}" font-size="12" text-anchor="end">${(vmax * i / 5).toFixed(2)}</text>`;
+  s += `<text x="375" y="432" font-size="13" text-anchor="middle">Gear ratio G</text><text x="16" y="215" font-size="13" transform="rotate(-90 16 215)" text-anchor="middle">Climb speed (m/s)</text>`;
+  let d = ""; for (let i = 0; i <= 230; i++) { const x = 0.5 + i * 0.05; d += `${i ? "L" : "M"}${X(x)},${Y(speed(x, p))} `; }
+  s += `<path d="${d}" fill="none" stroke="#1f5fa8" stroke-width="2.5"/>`;
+  if (Gbest <= Gmax) s += `<line x1="${X(Gbest)}" y1="${Y(speed(Gbest, p))}" x2="${X(Gbest)}" y2="390" stroke="#1d7a3a" stroke-dasharray="4 4"/><text x="${X(Gbest) + 6}" y="${Y(speed(Gbest, p)) - 8}" font-size="12" fill="#1d7a3a">best G = ${Gbest.toFixed(2)}</text>`;
+  s += `<circle cx="${X(G)}" cy="${Y(v)}" r="7" fill="${v > 0 ? "#1b1b1b" : "#b3261e"}"/>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

@@ -102,6 +102,10 @@ KEY_IDEAS = {
         "rectangle folds sideways.",
     11: "Locate a part with pins, then hold it with screws. Six contact points (3-2-1) fix a part; a seventh only fights "
         "the others. Use one round hole and one slot pointing at it, and size clearance holes for the spacing error.",
+    12: "A DC motor's speed falls in a straight line as its torque rises, from free speed with no load to zero at stall. "
+        "Power, torque times speed, is largest halfway, at half the stall torque.",
+    13: "A gear pair trades speed for torque: the ratio G multiplies torque and divides speed, and the power stays the same "
+        "apart from friction. The fastest climb uses the ratio that puts the motor at about half its stall torque.",
 }
 
 DEMOS = {
@@ -175,6 +179,22 @@ DEMOS = {
          "interactive": ("Locating and fastening", "interactives/week4_locating.html",
                          "Pins, holes and slots with the clearances magnified; how far apart two screw holes may be."),
          "worksheet": ("Worksheet: Pins to locate, screws to hold", "assets/worksheets/W4-Locating-Classwork.pdf")},
+    12: {"title": "A motor lifting a load",
+         "image": "assets/img/motor_lift.jpg",
+         "caption": "Rendering of the lift test: a small gearmotor with a printed spool, tied to an arm clamped at the desk edge.",
+         "text": "Time a small gearmotor lifting 200 g and then 400 g by half a metre. Two points give the motor's line: its "
+                 "free speed, its stall torque, and the load at which it gives the most power.",
+         "interactive": ("Motor curve", "interactives/week5_motor.html",
+                         "Enter your loads and times; see the fitted torque-speed line and the power curve."),
+         "worksheet": ("Worksheet: How much power does a motor give?", "assets/worksheets/W5-Motor-Classwork.pdf")},
+    13: {"title": "A gear balance",
+         "image": "assets/img/gear_balance.jpg",
+         "caption": "Rendering of the gear balance: printed 54- and 18-tooth gears with string drums on a board at the desk edge.",
+         "text": "Find the load on the small gear that holds 300 g on the large one, then turn the gears and watch how far each "
+                 "load moves. Then choose the ratio that gets a robot up the 30-degree ramp fastest.",
+         "interactive": ("Choosing a gear ratio", "interactives/week5_gearing.html",
+                         "Climb speed against gear ratio for your robot, motor and ramp."),
+         "worksheet": ("Worksheet: Which gear ratio climbs fastest?", "assets/worksheets/W5-Gearing-Classwork.pdf")},
 }
 
 # Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).

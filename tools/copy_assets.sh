@@ -26,4 +26,9 @@ sips -s format jpeg -s formatOptions 82 -Z 1400 "$W4/previews/render_frame.png" 
 sips -s format jpeg -s formatOptions 82 -Z 1400 "$W4/previews/render_locating.png" --out assets/img/locating.jpg >/dev/null
 cp "$W4/worksheets/W4-Stiffness-Classwork.pdf" "$W4/worksheets/W4-Locating-Classwork.pdf" assets/worksheets/
 cp "$W4/web/week4_beams.html" "$W4/web/week4_frame.html" "$W4/web/week4_locating.html" interactives/
+W5="../In-Class Activities/Week 5 - Motors and Gearing"
+sips -s format jpeg -s formatOptions 82 -Z 1400 "$W5/previews/render_motor_lift.png" --out assets/img/motor_lift.jpg >/dev/null
+sips -s format jpeg -s formatOptions 82 -Z 1400 "$W5/previews/render_gear_balance.png" --out assets/img/gear_balance.jpg >/dev/null
+cp "$W5/worksheets/W5-Motor-Classwork.pdf" "$W5/worksheets/W5-Gearing-Classwork.pdf" assets/worksheets/
+cp "$W5/web/week5_motor.html" "$W5/web/week5_gearing.html" interactives/
 echo "assets copied"
