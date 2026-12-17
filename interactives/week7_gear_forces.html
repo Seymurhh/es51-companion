@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 7: Gear forces</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gear forces: the push that pries gears apart</h1>
+  <p>ES 51 Week 7. A gear tooth does not push straight along the tangent: its force leans by the pressure angle, usually 20&deg;. The radial part pushes the gears apart and must be carried by the shafts and bearings.</p>
+</header>
+<main>
+  <section class="card"><h2>Gear pair</h2><label class="row"><span>Torque on the pinion (N&middot;m)</span> <input type="range" id="T" min="0.01" max="0.5" step="0.005" value="0.065"><span class="val" id="Tv"></span></label><label class="row"><span>Module (mm)</span> <input type="range" id="m" min="0.5" max="3" step="0.25" value="1.5"><span class="val" id="mv"></span></label><label class="row"><span>Pinion teeth</span> <input type="range" id="z" min="10" max="40" step="1" value="18"><span class="val" id="zv"></span></label><label class="row"><span>Pressure angle (&deg;)</span> <input type="range" id="pa" min="14.5" max="25" step="0.5" value="20"><span class="val" id="pav"></span></label><table id="out"></table><h2 style='margin-top:12px'>The lift-off rig</h2><label class="row"><span>Carriage mass (g)</span> <input type="range" id="wc" min="50" max="400" step="5" value="150"><span class="val" id="wcv"></span></label><label class="row"><span>Slot friction coefficient</span> <input type="range" id="mu" min="0" max="0.4" step="0.02" value="0.2"><span class="val" id="muv"></span></label><table id="out2"></table><p class="muted">The pinion hangs in a vertical slot above the locked 54-tooth gear. A string from the bottom of its 20 mm drum is pulled sideways with force P. The tooth force F<sub>t</sub> = P&middot;20/13.5; the slot takes a side load F<sub>t</sub> &minus; P, whose friction resists the lift.</p></section>
+  <section class="card"><h2>Forces at the mesh</h2><svg id="svg" viewBox="0 0 700 430"></svg><p class="muted">The tooth pushes along the line of action, tilted by the pressure angle from the tangent. Its tangential part F<sub>t</sub> = T/r turns the gear; its radial part F<sub>r</sub> = F<sub>t</sub> tan&phi; pushes the gears apart and, with F<sub>t</sub>, loads the shafts and bearings.</p></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["T","m","z","pa","wc","mu"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const T = +$("T").value, m = +$("m").value, z = +$("z").value, pa = +$("pa").value, wc = +$("wc").value, mu = +$("mu").value;
+  for (const [id, f] of [["T",3],["m",2],["z",0],["pa",1],["wc",0],["mu",2]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const r = m * z / 2 / 1000, t = Math.tan(pa * Math.PI / 180), Ft = T / r, Fr = Ft * t, Fn = Ft / Math.cos(pa * Math.PI / 180);
+  $("out").innerHTML = `<tr><td>Pitch radius</td><td class="n">${(r * 1000).toFixed(2)} mm</td></tr><tr><td>Tangential force F<sub>t</sub></td><td class="n">${Ft.toFixed(2)} N</td></tr>
+    <tr><td>Radial (separating) force F<sub>r</sub></td><td class="n">${Fr.toFixed(2)} N</td></tr><tr><td>Total tooth force</td><td class="n">${Fn.toFixed(2)} N</td></tr>`;
+  const kt = 20 / 13.5, kr = kt * Math.tan(20 * Math.PI / 180), W = wc / 1000 * 9.81, P0 = W / kr, den = kr - mu * (kt - 1);
+  $("out2").innerHTML = `<tr><td>Carriage weight</td><td class="n">${W.toFixed(2)} N</td></tr><tr><td>Lift-off pull, no friction</td><td class="n">${P0.toFixed(2)} N</td></tr>
+    <tr><td>Lift-off pull with friction</td><td class="n">${den > 0 ? (W / den).toFixed(2) + " N" : "never lifts"}</td></tr>`;
+  const cx = 300, cy = 220, R = 120, ang = pa * Math.PI / 180, S = 160 / Math.max(Fn, 1e-6);
+  let s = `<circle cx="${cx}" cy="${cy + R + 80}" r="80" fill="#f0c674" opacity="0.35"/><circle cx="${cx}" cy="${cy - 0}" r="${R}" fill="#9fc0e6" opacity="0.35"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="4"/><text x="${cx + 8}" y="${cy - 6}" font-size="13">pinion centre</text>`;
+  const px = cx, py = cy + R;   // pitch point
+  s += `<line x1="${px - 250}" y1="${py}" x2="${px + 250}" y2="${py}" stroke="#bbb" stroke-dasharray="5 4"/><text x="${px + 160}" y="${py - 6}" font-size="12" fill="#888">tangent at the pitch point</text>`;
+  const ex = px + Fn * S * Math.cos(ang), ey = py - Fn * S * Math.sin(ang);
+  s += `<defs>${["#1b1b1b","#1f5fa8","#b3261e"].map(c => `<marker id="m${c.slice(1)}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="${c}"/></marker>`).join("")}</defs>`;
+  s += `<line x1="${px}" y1="${py}" x2="${ex}" y2="${ey}" stroke="#1b1b1b" stroke-width="3" marker-end="url(#m1b1b1b)"/><text x="${ex + 6}" y="${ey}" font-size="13">tooth force ${Fn.toFixed(2)} N</text>`;
+  s += `<line x1="${px}" y1="${py}" x2="${px + Ft * S}" y2="${py}" stroke="#1f5fa8" stroke-width="3" marker-end="url(#m1f5fa8)"/><text x="${px + Ft * S / 2 - 20}" y="${py + 20}" font-size="13" fill="#1f5fa8">F_t ${Ft.toFixed(2)} N</text>`;
+  s += `<line x1="${px + Ft * S}" y1="${py}" x2="${px + Ft * S}" y2="${py - Fr * S}" stroke="#b3261e" stroke-width="3" marker-end="url(#mb3261e)"/><text x="${px + Ft * S + 8}" y="${py - Fr * S / 2}" font-size="13" fill="#b3261e">F_r ${Fr.toFixed(2)} N</text>`;
+  s += `<text x="${px + 40}" y="${py - 8}" font-size="12">φ = ${pa}°</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

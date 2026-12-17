@@ -35,4 +35,8 @@ W6="../In-Class Activities/Week 6 - Moulding and Drivetrain"
 for n in moulding drivetrain layout; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W6/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
 cp "$W6/worksheets/W6-Moulding-Classwork.pdf" "$W6/worksheets/W6-Drivetrain-Classwork.pdf" "$W6/worksheets/W6-Layout-Classwork.pdf" assets/worksheets/
 cp "$W6/web/week6_moulding.html" "$W6/web/week6_drivetrain.html" "$W6/web/week6_layout.html" interactives/
+W7="../In-Class Activities/Week 7 - Gear Forces and Bearings"
+for n in gear_forces bearings; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W7/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
+cp "$W7/worksheets/W7-GearForces-Classwork.pdf" "$W7/worksheets/W7-Bearings-Classwork.pdf" assets/worksheets/
+cp "$W7/web/week7_gear_forces.html" "$W7/web/week7_bearings.html" interactives/
 echo "assets copied"

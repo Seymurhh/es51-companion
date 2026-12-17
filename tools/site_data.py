@@ -112,6 +112,10 @@ KEY_IDEAS = {
         "half stall, and the top speed sets the most. Choose a ratio in that window, then build it from stages.",
     16: "Gears mesh only at the centre distance m(z1 + z2)/2: closer and they bind, farther and they rattle. A belt sets "
         "its own centre distance from its length, and needs a slot so it can be tensioned.",
+    17: "A gear tooth's force leans by the pressure angle: its tangential part F_t = T/r turns the gear, and its radial part "
+        "F_t tan 20 degrees pushes the gears apart. Both load the shafts and bearings.",
+    18: "A shaft in two bearings with an overhung load is a lever: close bearings carry several times the load and magnify "
+        "any play at the tip. Space bearings at least as far apart as the overhang, and check the bearing's rating.",
 }
 
 DEMOS = {
@@ -225,6 +229,22 @@ DEMOS = {
          "interactive": ("Laying out gears and belts", "interactives/week6_layout.html",
                          "Centre distance, backlash and belt length for your own stage."),
          "worksheet": ("Worksheet: Where do the holes go?", "assets/worksheets/W6-Layout-Classwork.pdf")},
+    17: {"title": "Gears that push apart",
+         "image": "assets/img/gear_forces.jpg",
+         "caption": "Rendering of the gear-force rig: the pinion hangs in a slot above a locked gear and is pulled by a string.",
+         "text": "Lock the large gear and pull the small one's string sideways: the teeth push the pinion up out of mesh. "
+                 "Predict the pull from the pressure angle and the pinion's weight, then measure it.",
+         "interactive": ("Gear forces", "interactives/week7_gear_forces.html",
+                         "Tangential and separating forces for any torque and gear, and the lift-off rig with friction."),
+         "worksheet": ("Worksheet: How hard do gears push apart?", "assets/worksheets/W7-GearForces-Classwork.pdf")},
+    18: {"title": "Bearings close together and far apart",
+         "image": "assets/img/bearings.jpg",
+         "caption": "Rendering of two printed housings with 608 bearings, an 8 mm shaft and a load past the outer bearing.",
+         "text": "Hang a load past the outer bearing and move the inner one: close together, the bearings carry several times "
+                 "the load and the shaft tip wobbles; far apart, both shrink.",
+         "interactive": ("Bearing spacing", "interactives/week7_bearings.html",
+                         "Bearing loads, tip play, shaft stress and bearing life against spacing."),
+         "worksheet": ("Worksheet: Where should the bearings go?", "assets/worksheets/W7-Bearings-Classwork.pdf")},
 }
 
 # Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).
