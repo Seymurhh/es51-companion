@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 11: Shear and moment diagrams</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Shear-force and bending-moment diagrams</h1>
+  <p>ES 51 Week 11. Put loads on a beam on two supports. The reactions balance them; the shear force and bending moment show where the beam works hardest.</p>
+</header>
+<main>
+  <section class="card"><h2>Beam</h2><label class="row"><span>Span between supports (mm)</span> <input type="range" id="L" min="80" max="400" step="10" value="200"><span class="val" id="Lv"></span></label><h2 style="margin-top:12px">Loads (g, at x mm from support A)</h2><div id="loads"></div><button id="add" style="margin-top:6px">Add a load</button><table id="out" style="margin-top:10px"></table><p class="muted">Reactions from moments about each support. The shear force V jumps down at each load; the bending moment M is the area under V, so it peaks where V crosses zero. A load outside the supports (x &lt; 0 or x &gt; L) can make a reaction negative: that support would have to pull down.</p></section>
+  <section class="card"><h2>Shear-force and bending-moment diagrams</h2><svg id="svg" viewBox="0 0 700 520"></svg></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let loads = [[200, 50], [100, 150]];
+$("L").oninput = draw; $("add").onclick = () => { loads.push([50, 100]); draw(); };
+function draw() {
+  const L = +$("L").value; $("Lv").textContent = L;
+  $("loads").innerHTML = loads.map(([m, x], i) => `<label class="row"><span>Load ${i + 1}</span><input type="number" data-i="${i}" data-k="0" value="${m}" step="10"> g at <input type="number" data-i="${i}" data-k="1" value="${x}" step="5"> mm <button data-del="${i}">×</button></label>`).join("");
+  document.querySelectorAll("#loads input").forEach(el => el.onchange = e => { loads[+e.target.dataset.i][+e.target.dataset.k] = +e.target.value; draw(); });
+  document.querySelectorAll("#loads button").forEach(el => el.onclick = e => { loads.splice(+e.target.dataset.del, 1); draw(); });
+  const g = 9.81 / 1000, P = loads.map(([m, x]) => [m * g, x]);
+  const RB = P.reduce((s, [F, x]) => s + F * x, 0) / L, RA = P.reduce((s, [F]) => s + F, 0) - RB;
+  const xs = [], V = [], M = []; const xmin = Math.min(0, ...P.map(p => p[1])), xmax = Math.max(L, ...P.map(p => p[1]));
+  for (let i = 0; i <= 400; i++) { const x = xmin + (xmax - xmin) * i / 400; let v = 0, mm = 0;
+    if (x >= 0) { v += RA; mm += RA * x; } if (x >= L) { v += RB; mm += RB * (x - L); }
+    for (const [F, xp] of P) if (x >= xp) { v -= F; mm -= F * (x - xp); } xs.push(x); V.push(v); M.push(mm); }
+  const Mmax = M.reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a, 0), xM = xs[M.indexOf(Mmax)];
+  $("out").innerHTML = `<tr><td>Reaction at A</td><td class="n">${RA.toFixed(3)} N (${(RA / g).toFixed(0)} g)</td></tr><tr><td>Reaction at B</td><td class="n">${RB.toFixed(3)} N (${(RB / g).toFixed(0)} g)</td></tr>
+    <tr><td>Largest bending moment</td><td class="n">${Mmax.toFixed(1)} N·mm at x = ${xM.toFixed(0)} mm</td></tr>`;
+  const X = x => 60 + (x - xmin) / (xmax - xmin) * 600, Vm = Math.max(...V.map(Math.abs), 1e-6), Mm = Math.max(...M.map(Math.abs), 1e-6);
+  let s = `<line x1="${X(0)}" y1="80" x2="${X(L)}" y2="80" stroke="#8a6a35" stroke-width="8"/>`;
+  for (const x of [0, L]) s += `<polygon points="${X(x)},84 ${X(x) - 10},104 ${X(x) + 10},104" fill="#999"/>`;
+  s += `<text x="${X(0) - 6}" y="122" font-size="13">A</text><text x="${X(L) - 6}" y="122" font-size="13">B</text>`;
+  for (const [F, x] of P) s += `<line x1="${X(x)}" y1="20" x2="${X(x)}" y2="72" stroke="#1b1b1b" stroke-width="3"/><polygon points="${X(x)},76 ${X(x) - 6},64 ${X(x) + 6},64"/><text x="${X(x) + 6}" y="30" font-size="12">${(F / g).toFixed(0)} g</text>`;
+  const plot = (arr, y0, h, col, lab, unit) => { let d = ""; arr.forEach((v, i) => d += `${i ? "L" : "M"}${X(xs[i])},${y0 - v / Math.max(...arr.map(Math.abs), 1e-6) * h} `);
+    return `<line x1="60" y1="${y0}" x2="660" y2="${y0}" stroke="#bbb"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.5"/><text x="10" y="${y0 - h + 12}" font-size="13" fill="${col}">${lab}</text>`; };
+  s += plot(V, 230, 70, "#1f5fa8", "V (N)") + plot(M, 420, 110, "#b3261e", "M (N·mm)");
+  s += `<text x="${X(xM) + 6}" y="${420 - Mmax / Mm * 110 - 6}" font-size="12" fill="#b3261e">${Mmax.toFixed(1)}</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

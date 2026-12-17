@@ -133,6 +133,12 @@ KEY_IDEAS = {
         "m g r cos(theta), largest when the arm is level. Plan on half of the stall torque or less.",
     27: "Real mechanisms meet friction, play and lost power. Friction can hold a slender wedge in place, and two links "
         "pushed just past straight lock a toggle: both let a mechanism hold with no power at all.",
+    28: "The supports' reactions balance the loads. The shear force drops at every load, and the bending moment, the area "
+        "under the shear-force diagram, peaks where the shear force crosses zero: that is where the beam works hardest.",
+    29: "Bending stress is sigma = M c / I: zero on the neutral axis, largest at the faces. Size a beam so the stress at "
+        "the largest moment stays below the strength divided by the factor of safety; holes belong where the moment is small.",
+    30: "Deflections from separate loads add up (superposition). Supporting a part at both ends makes it 16 times stiffer "
+        "than a cantilever of the same length, and depth counts with its cube.",
 }
 
 DEMOS = {
@@ -326,6 +332,30 @@ DEMOS = {
          "interactive": ("Wedges and toggles", "interactives/week10_toggle.html",
                          "Self-locking against friction, and the force gain of a toggle."),
          "worksheet": ("Worksheet: Will it hold without power?", "assets/worksheets/W10-Toggle-Classwork.pdf")},
+    28: {"title": "A beam on two kitchen scales",
+         "image": "assets/img/beam_scales.jpg",
+         "caption": "Rendering of the beam on two support stands, each standing on a kitchen scale.",
+         "text": "Each support stands on a kitchen scale, so you can read the reactions directly. Predict them, measure them, "
+                 "then draw the shear-force and bending-moment diagrams. A load on the overhang makes one scale read below zero.",
+         "interactive": ("Shear and moment diagrams", "interactives/week11_sfd.html",
+                         "Put loads anywhere; see the reactions and the shear-force and bending-moment diagrams."),
+         "worksheet": ("Worksheet: Where does the beam work hardest?", "assets/worksheets/W11-Diagrams-Classwork.pdf")},
+    29: {"title": "Three bars, one hole",
+         "image": "assets/img/bars.jpg",
+         "caption": "Rendering of the three printed bars; the one with a hole at mid-span has broken there.",
+         "text": "Break three printed bars that differ only in where a small hole is. A hole at mid-span costs almost half the "
+                 "strength; the same hole near a support costs nothing.",
+         "interactive": ("Bending stress", "interactives/week11_bending.html",
+                         "Stress along a bar with a hole, and where it breaks first."),
+         "worksheet": ("Worksheet: Where will it break?", "assets/worksheets/W11-Bending-Classwork.pdf")},
+    30: {"title": "The week 4 cantilever, two loads at once",
+         "image": "assets/img/beams.jpg",
+         "caption": "Rendering of the week 4 cantilever rig.",
+         "text": "Hang one load at the tip and one at the middle of the week 4 cantilever. Predict the tip deflection by adding "
+                 "the two effects, then measure it, and size a chassis rail for stiffness.",
+         "interactive": ("Deflection by superposition", "interactives/week11_deflection.html",
+                         "Two loads on a cantilever: each one's deflection, and the sum."),
+         "worksheet": ("Worksheet: Do deflections add up?", "assets/worksheets/W11-Deflection-Classwork.pdf")},
 }
 
 # Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).

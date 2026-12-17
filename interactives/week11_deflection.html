@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 11: Deflection by superposition</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Deflection: adding up the loads</h1>
+  <p>ES 51 Week 11. A stiff design keeps deflections small. For loads that stay elastic, the deflection from each load adds to the others: superposition.</p>
+</header>
+<main>
+  <section class="card"><h2>Cantilever (the week 4 rig)</h2><label class="row"><span>E (GPa)</span> <input type="range" id="E" min="1" max="210" step="0.1" value="3.2"><span class="val" id="Ev"></span></label><label class="row"><span>Width b (mm)</span> <input type="range" id="b" min="3" max="30" step="0.5" value="12"><span class="val" id="bv"></span></label><label class="row"><span>Depth h (mm)</span> <input type="range" id="h" min="1" max="20" step="0.5" value="3"><span class="val" id="hv"></span></label><label class="row"><span>Length to the tip (mm)</span> <input type="range" id="L" min="50" max="300" step="5" value="150"><span class="val" id="Lv"></span></label><label class="row"><span>Load 1 at the tip (g)</span> <input type="range" id="m1" min="0" max="200" step="5" value="20"><span class="val" id="m1v"></span></label><label class="row"><span>Load 2 (g)</span> <input type="range" id="m2" min="0" max="200" step="5" value="20"><span class="val" id="m2v"></span></label><label class="row"><span>Load 2 at a (mm from the root)</span> <input type="range" id="a" min="10" max="300" step="5" value="75"><span class="val" id="av"></span></label><table id="out"></table><p class="muted">For a linear-elastic beam, deflections from separate loads add (superposition). A load P at the tip moves the tip PL&sup3;/3EI; a load at a moves the tip Pa&sup2;(3L &minus; a)/6EI. The same beam on two supports with the load at mid-span deflects 16 times less than a cantilever of the same length.</p></section>
+  <section class="card"><h2>Deflected shape (to scale)</h2><svg id="svg" viewBox="0 0 700 300"></svg></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["E","b","h","L","m1","m2","a"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const E = +$("E").value * 1000, b = +$("b").value, h = +$("h").value, L = +$("L").value, m1 = +$("m1").value, m2 = +$("m2").value, a = Math.min(+$("a").value, +$("L").value);
+  for (const [id, f] of [["E",1],["b",1],["h",1],["L",0],["m1",0],["m2",0],["a",0]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const EI = E * b * h ** 3 / 12, P1 = m1 * 9.81 / 1000, P2 = m2 * 9.81 / 1000;
+  const y = x => P1 * x * x * (3 * L - x) / (6 * EI) + (x <= a ? P2 * x * x * (3 * a - x) / (6 * EI) : P2 * a * a * (3 * x - a) / (6 * EI));
+  const t1 = P1 * L ** 3 / (3 * EI), t2 = P2 * a * a * (3 * L - a) / (6 * EI);
+  $("out").innerHTML = `<tr><td>Tip, from load 1</td><td class="n">${t1.toFixed(2)} mm</td></tr><tr><td>Tip, from load 2</td><td class="n">${t2.toFixed(2)} mm</td></tr><tr><td>Tip, both (sum)</td><td class="n">${(t1 + t2).toFixed(2)} mm</td></tr>
+    <tr><td>Both loads at the tip instead</td><td class="n">${((P1 + P2) * L ** 3 / (3 * EI)).toFixed(2)} mm</td></tr>`;
+  const X0 = 80, S = 560 / L, Y0 = 80, k = Math.min(4, 150 / Math.max(t1 + t2, 1e-6));
+  let s = `<rect x="20" y="${Y0 - 20}" width="${X0 - 20}" height="60" fill="#e8e1d5" stroke="#bbb"/><line x1="${X0}" y1="${Y0}" x2="${X0 + L * S}" y2="${Y0}" stroke="#ccc" stroke-dasharray="4 4"/>`;
+  let d = ""; for (let i = 0; i <= 60; i++) { const x = L * i / 60; d += `${i ? "L" : "M"}${X0 + x * S},${Y0 + y(x) * k} `; }
+  s += `<path d="${d}" fill="none" stroke="#8a5a1c" stroke-width="4"/>`;
+  for (const [m, x] of [[m1, L], [m2, a]]) if (m > 0) s += `<line x1="${X0 + x * S}" y1="${Y0 + y(x) * k}" x2="${X0 + x * S}" y2="${Y0 + y(x) * k + 50}" stroke="#555"/><rect x="${X0 + x * S - 10}" y="${Y0 + y(x) * k + 50}" width="20" height="20" fill="#9fb6cc"/><text x="${X0 + x * S + 14}" y="${Y0 + y(x) * k + 64}" font-size="12">${m} g</text>`;
+  s += `<text x="${X0}" y="280" font-size="12" fill="#5c5c5c">Deflection drawn ${k.toFixed(1)} times its real size.</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

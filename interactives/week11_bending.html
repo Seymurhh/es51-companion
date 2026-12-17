@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 11: Bending stress</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bending stress: where will it break?</h1>
+  <p>ES 51 Week 11. A beam breaks where the bending stress first reaches the material's strength. A hole weakens the beam only where the bending moment is large.</p>
+</header>
+<main>
+  <section class="card"><h2>Bar on two supports, load at mid-span</h2><label class="row"><span>Span (mm)</span> <input type="range" id="L" min="60" max="300" step="10" value="160"><span class="val" id="Lv"></span></label><label class="row"><span>Width b (mm)</span> <input type="range" id="b" min="4" max="30" step="1" value="10"><span class="val" id="bv"></span></label><label class="row"><span>Depth h (mm)</span> <input type="range" id="h" min="1" max="20" step="0.5" value="2"><span class="val" id="hv"></span></label><label class="row"><span>Hole diameter (mm)</span> <input type="range" id="d" min="0" max="8" step="0.5" value="3"><span class="val" id="dv"></span></label><label class="row"><span>Hole at x (mm from a support)</span> <input type="range" id="xh" min="5" max="150" step="5" value="80"><span class="val" id="xhv"></span></label><label class="row"><span>Notch factor for the hole</span> <input type="range" id="kf" min="1" max="3" step="0.05" value="1.2"><span class="val" id="kfv"></span></label><label class="row"><span>Strength (MPa)</span> <input type="range" id="Su" min="10" max="300" step="5" value="40"><span class="val" id="Suv"></span></label><table id="out"></table><div class="verdict" id="verdict"></div><p class="muted">Bending stress &sigma; = M c / I with I = b h&sup3;/12, c = h/2. A hole through the depth removes width there. The bar breaks wherever the stress first reaches the strength: at the hole only if the moment there is large enough.</p></section>
+  <section class="card"><h2>Stress along the bar at the breaking load</h2><svg id="svg" viewBox="0 0 700 360"></svg></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["L","b","h","d","xh","kf","Su"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const L = +$("L").value, b = +$("b").value, h = +$("h").value, d = Math.min(+$("d").value, +$("b").value - 1), xh = Math.min(+$("xh").value, L / 2), kf = +$("kf").value, Su = +$("Su").value;
+  for (const [id, f] of [["L",0],["b",0],["h",1],["d",1],["xh",0],["kf",2],["Su",0]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const I = b * h ** 3 / 12, In = (b - d) * h ** 3 / 12, c = h / 2;
+  const Pmid = 4 * Su * I / c / L, Phole = d > 0 ? Su * In / c / kf / (xh / 2) : Infinity, Pb = Math.min(Pmid, Phole), at = Phole < Pmid ? "at the hole" : "at mid-span";
+  $("out").innerHTML = `<tr><td>I (and at the hole)</td><td class="n">${I.toFixed(2)} (${In.toFixed(2)}) mm⁴</td></tr><tr><td>Load to break at mid-span</td><td class="n">${Pmid.toFixed(2)} N (${(Pmid / 9.81 * 1000).toFixed(0)} g)</td></tr>
+    <tr><td>Load to break at the hole</td><td class="n">${isFinite(Phole) ? Phole.toFixed(2) + " N (" + (Phole / 9.81 * 1000).toFixed(0) + " g)" : "-"}</td></tr>`;
+  const v = $("verdict"); v.textContent = `Breaks ${at}, at ${(Pb / 9.81 * 1000).toFixed(0)} g.`; v.className = "verdict " + (Phole < Pmid ? "bad" : "ok");
+  const X = x => 60 + x / L * 600, Y = s => 300 - s / Su * 220;
+  let s = `<line x1="60" y1="${Y(Su)}" x2="660" y2="${Y(Su)}" stroke="#1d7a3a" stroke-dasharray="6 4"/><text x="62" y="${Y(Su) - 6}" font-size="12" fill="#1d7a3a">strength</text><line x1="60" y1="300" x2="660" y2="300" stroke="#333"/>`;
+  let dd = ""; for (let i = 0; i <= 200; i++) { const x = L * i / 200, M = Pb / 2 * Math.min(x, L - x), near = d > 0 && (Math.abs(x - xh) < 1.5 || Math.abs(x - (L - xh)) < -1); const sg = M * c / (near ? In / kf : I); dd += `${i ? "L" : "M"}${X(x)},${Y(sg)} `; }
+  s += `<path d="${dd}" fill="none" stroke="#b3261e" stroke-width="2.5"/>`;
+  if (d > 0) s += `<circle cx="${X(xh)}" cy="320" r="5" fill="#fff" stroke="#333"/><text x="${X(xh) + 8}" y="324" font-size="12">hole</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

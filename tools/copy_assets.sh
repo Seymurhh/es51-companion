@@ -51,4 +51,8 @@ W10="../In-Class Activities/Week 10 - Mechanisms"
 for n in fourbar servo toggle; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W10/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
 cp "$W10/worksheets/W10-Linkages-Classwork.pdf" "$W10/worksheets/W10-Servo-Classwork.pdf" "$W10/worksheets/W10-Toggle-Classwork.pdf" assets/worksheets/
 cp "$W10/web/week10_fourbar.html" "$W10/web/week10_servo.html" "$W10/web/week10_toggle.html" interactives/
+W11="../In-Class Activities/Week 11 - Beams"
+for n in beam_scales bars; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W11/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
+cp "$W11/worksheets/W11-Diagrams-Classwork.pdf" "$W11/worksheets/W11-Bending-Classwork.pdf" "$W11/worksheets/W11-Deflection-Classwork.pdf" assets/worksheets/
+cp "$W11/web/week11_sfd.html" "$W11/web/week11_bending.html" "$W11/web/week11_deflection.html" interactives/
 echo "assets copied"
