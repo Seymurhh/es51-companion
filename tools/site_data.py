@@ -85,6 +85,12 @@ KEY_IDEAS = {
        "views, and one view is rarely enough to tell two parts apart.",
     3: "A section view shows the inside of a part as if it were cut by a plane. Material the plane cuts is hatched; "
        "the arrows on the cutting-plane line show which way you look.",
+    4: "No part comes out exactly as drawn. A tolerance says how far off is acceptable, and the way you dimension a part "
+       "decides whether small errors stay small or add up.",
+    5: "Parametric CAD stores how a part is built, not just its shape. Model with design intent, using constraints, "
+       "variables and stable references, so a change in one number updates the part the way you mean.",
+    6: "Laser cutting and 3D printing each change your part in a predictable way: the laser removes a kerf, and a print "
+       "is weaker across its layers. Measure both once, then design for them.",
 }
 
 DEMOS = {
@@ -104,6 +110,23 @@ DEMOS = {
         "interactive": ("Section view explorer", "interactives/week1_section_explorer.html",
                         "Move a cutting plane through the flange and watch the section view form."),
         "worksheet": ("Worksheet: Seeing inside, section views", "assets/worksheets/W1-Sections-Classwork.pdf")},
+    4: {"title": "A fit ladder, two hole strips and a stack of blocks",
+        "image": "assets/img/tolerance_kit.jpg",
+        "caption": "Rendering of the fit ladder, pin bar, laser-cut strips and stack-up channel.",
+        "text": "Find the first printed hole a 6 mm steel pin slides through. Try two strips whose every dimension is "
+                "within \u00b10.2 mm on a bar of pins: only one drops on. Then predict the gap at the end of a stack of "
+                "three blocks, by worst case and by root-sum-square.",
+        "interactive": ("Tolerance lab", "interactives/week2_tolerance_lab.html",
+                        "Fits, chain vs baseline dimensioning, and stack-ups with a simulated histogram."),
+        "worksheet": ("Worksheet: Tolerances you can feel", "assets/worksheets/W2-Tolerances-Classwork.pdf")},
+    6: {"title": "A kerf comb and two print coupons",
+        "image": "assets/img/dfm_kit.jpg",
+        "caption": "Rendering of the laser-cut kerf comb and tab, and coupons printed flat and upright.",
+        "text": "Find which drawn slot grips a tab cut from the same sheet, and work out your laser's kerf. Then bend "
+                "two identical printed bars until one breaks, and see why print orientation matters.",
+        "interactive": ("Laser and print rules", "interactives/week2_laser_print_rules.html",
+                        "Turn your kerf measurement into slot and hole sizes, and see why layers matter."),
+        "worksheet": ("Worksheet: Designing for the laser and the printer", "assets/worksheets/W2-DFM-Classwork.pdf")},
 }
 
 # Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 2: Tolerance lab</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; --warn:#a15c00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  nav { display:flex; gap:6px; padding:10px 20px; background:#fff; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  nav button, .pill { border:1px solid var(--line); background:#fff; padding:7px 14px; border-radius:18px; cursor:pointer; font-size:14px; color:var(--ink); }
+  nav button.on, .pill.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  main { padding:14px 20px; max-width:1150px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  .grid { display:grid; grid-template-columns: 340px 1fr; gap:14px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:8px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; }
+  .val { font-variant-numeric: tabular-nums; min-width:64px; text-align:right; font-weight:600; }
+  input[type=number] { width:86px; padding:4px; font-size:14px; }
+  svg { width:100%; height:auto; background:#fff; }
+  .verdict { font-size:18px; font-weight:600; margin:8px 0; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  table { border-collapse:collapse; font-size:14px; } td, th { padding:4px 10px; border-bottom:1px solid var(--line); text-align:left; }
+  td.n { text-align:right; font-variant-numeric: tabular-nums; }
+  .muted { color:var(--muted); font-size:13px; }
+  textarea { width:100%; height:70px; font-size:13px; }
+  .hidden { display:none; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tolerance lab</h1>
+  <p>ES 51 Week 2. Every real part comes out a little different from its drawing. A tolerance says how different is acceptable; these three tools show what that means for fits, hole positions and stacks of parts.</p>
+</header>
+<nav id="tabs">
+  <button data-t="fit" class="on">1. Fits: pin in a hole</button>
+  <button data-t="chain">2. Chain vs baseline</button>
+  <button data-t="stack">3. Stack-up</button>
+</nav>
+<main>
+<!-- ================= FITS ================= -->
+<section id="t-fit">
+  <div class="grid">
+    <div class="card">
+      <h2>Fit ladder: a 6 mm pin in a printed hole</h2>
+      <p class="muted">Pin: 6 mm steel dowel, tolerance h6, so 5.992 to 6.000 mm. The printed hole comes out smaller than drawn by the printer's shrinkage, give or take its scatter.</p>
+      <label class="row">Drawn hole <input type="range" id="fD" min="5.8" max="6.6" step="0.1" value="6.2"><span class="val" id="fDv"></span></label>
+      <label class="row">Printer shrinkage <input type="range" id="fS" min="0" max="0.3" step="0.01" value="0.15"><span class="val" id="fSv"></span></label>
+      <label class="row">Printer scatter (&plusmn;) <input type="range" id="fV" min="0" max="0.1" step="0.01" value="0.04"><span class="val" id="fVv"></span></label>
+      <p class="muted">Measure your plate: shrinkage = drawn size &minus; measured size (use pin gauges or calipers).</p>
+      <h2 style="margin-top:14px">Or type any two tolerance bands</h2>
+      <table>
+        <tr><th></th><th>min (mm)</th><th>max (mm)</th></tr>
+        <tr><td>Hole</td><td><input type="number" id="hMin" step="0.001"></td><td><input type="number" id="hMax" step="0.001"></td></tr>
+        <tr><td>Shaft</td><td><input type="number" id="sMin" step="0.001" value="5.992"></td><td><input type="number" id="sMax" step="0.001" value="6.000"></td></tr>
+      </table>
+      <p class="muted">Editing these numbers overrides the sliders until you move a slider again.</p>
+    </div>
+    <div class="card">
+      <h2>Tolerance zones</h2>
+      <svg id="fitSvg" viewBox="0 0 700 260"></svg>
+      <div class="verdict" id="fitVerdict"></div>
+      <table>
+        <tr><td>Largest clearance (biggest hole, smallest shaft)</td><td class="n" id="cMax"></td></tr>
+        <tr><td>Smallest clearance (smallest hole, biggest shaft)</td><td class="n" id="cMin"></td></tr>
+      </table>
+      <p class="muted">Clearance fit: the pin always slides. Interference fit: the pin always has to be pressed in. Transition fit: it depends on which parts you pick up.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CHAIN ================= -->
+<section id="t-chain" class="hidden">
+  <div class="grid">
+    <div class="card">
+      <h2>Five holes, every dimension inside &plusmn;0.2 mm</h2>
+      <p class="muted">Holes 6.5 mm across, pins 6.0 mm, so each hole can be up to 0.25 mm off its pin. Choose how the strip is dimensioned and how far off each dimension is made.</p>
+      <div class="row" style="margin:8px 0"><button class="pill on" data-s="chain">Chain (hole to hole)</button> <button class="pill" data-s="base">Baseline (from the left edge)</button></div>
+      <label class="row">Error in each dimension <input type="range" id="cE" min="-0.2" max="0.2" step="0.01" value="0.2"><span class="val" id="cEv"></span></label>
+      <div class="row" style="margin:8px 0"><button class="pill" id="cRand">Random errors within &plusmn;0.2</button><button class="pill" id="cSame">Same error each time</button></div>
+      <table id="cTable"></table>
+    </div>
+    <div class="card">
+      <h2>Does the strip drop onto the pin bar?</h2>
+      <svg id="chainSvg" viewBox="0 0 700 230"></svg>
+      <div class="verdict" id="chainVerdict"></div>
+      <p class="muted">The strip slides sideways to its best position before you push it down, so only the spread of the hole errors matters. Chain dimensions add up their errors: hole 5 sits at the end of five dimensions (edge to hole 1, then four 20 mm steps), so it can be 5 &times; 0.2 = 1.0 mm from where it should be, and 0.8 mm off relative to hole 1. Baseline dimensions each start from the same edge, so no hole is more than 0.2 mm off.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STACK ================= -->
+<section id="t-stack" class="hidden">
+  <div class="grid">
+    <div class="card">
+      <h2>Three blocks in a 60 mm channel</h2>
+      <label class="row">Channel length <input type="number" id="sL" step="0.01" value="60.00"> &plusmn; <input type="number" id="sLt" step="0.01" value="0.10"></label>
+      <label class="row">Number of blocks <input type="number" id="sN" step="1" min="1" max="10" value="3"></label>
+      <label class="row">Block length <input type="number" id="sB" step="0.01" value="19.80"> &plusmn; <input type="number" id="sBt" step="0.01" value="0.10"></label>
+      <div class="row" style="margin:8px 0">Parts in the simulation: <button class="pill on" data-d="normal">Normal (tolerance = 3&sigma;)</button><button class="pill" data-d="uniform">Uniform</button></div>
+      <table id="sTable"></table>
+      <h2 style="margin-top:14px">Class data (week 8)</h2>
+      <p class="muted">Paste the measured gaps, in mm, separated by spaces, commas or new lines.</p>
+      <textarea id="sData" placeholder="0.52 0.61 0.47 ..."></textarea>
+    </div>
+    <div class="card">
+      <h2>End gap: prediction and simulation</h2>
+      <svg id="stackSvg" viewBox="0 0 700 300"></svg>
+      <p class="muted">Worst case adds every tolerance as if all parts were at their limits together: it never fails, but it is pessimistic. Root-sum-square (RSS) assumes errors are random and partly cancel: gap tolerance = &radic;(sum of squared tolerances). The grey histogram is 20,000 random assemblies.</p>
+    </div>
+  </div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const f3 = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(3) + " mm";
+// ---------------- tabs ----------------
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["fit", "chain", "stack"].forEach(t => $("t-" + t).classList.toggle("hidden", t !== b.dataset.t));
+});
+const hashTab = location.hash.slice(1).split("?")[0];
+if (["chain", "stack"].includes(hashTab)) document.querySelector(`#tabs button[data-t=${hashTab}]`).click();
+
+// ---------------- fits ----------------
+let manual = false;
+function fitFromSliders() {
+  manual = false;
+  const D = +$("fD").value, s = +$("fS").value, v = +$("fV").value;
+  $("fDv").textContent = D.toFixed(1) + " mm"; $("fSv").textContent = s.toFixed(2) + " mm"; $("fVv").textContent = v.toFixed(2) + " mm";
+  $("hMin").value = (D - s - v).toFixed(3); $("hMax").value = (D - s + v).toFixed(3);
+  drawFit();
+}
+function drawFit() {
+  const h0 = +$("hMin").value, h1 = +$("hMax").value, s0 = +$("sMin").value, s1 = +$("sMax").value;
+  const lo = Math.min(h0, s0) - 0.08, hi = Math.max(h1, s1) + 0.08, X = x => 60 + (x - lo) / (hi - lo) * 600;
+  let g = `<line x1="60" y1="200" x2="660" y2="200" stroke="#888"/>`;
+  const step = (hi - lo) > 0.6 ? 0.1 : 0.05;
+  for (let t = Math.ceil(lo / step) * step; t <= hi; t += step)
+    g += `<line x1="${X(t)}" y1="196" x2="${X(t)}" y2="204" stroke="#888"/><text x="${X(t)}" y="222" font-size="12" text-anchor="middle" fill="#555">${t.toFixed(2)}</text>`;
+  g += `<rect x="${X(h0)}" y="50" width="${Math.max(2, X(h1) - X(h0))}" height="50" fill="#cfe0f3" stroke="#1f5fa8"/><text x="${(X(h0) + X(h1)) / 2}" y="40" font-size="14" text-anchor="middle" fill="#1f5fa8">hole ${h0.toFixed(3)} to ${h1.toFixed(3)}</text>`;
+  g += `<rect x="${X(s0)}" y="120" width="${Math.max(2, X(s1) - X(s0))}" height="50" fill="#f6dcc2" stroke="#a15c00"/><text x="${(X(s0) + X(s1)) / 2}" y="188" font-size="14" text-anchor="middle" fill="#a15c00">pin ${s0.toFixed(3)} to ${s1.toFixed(3)}</text>`;
+  g += `<text x="360" y="250" font-size="12" text-anchor="middle" fill="#555">diameter, mm</text>`;
+  $("fitSvg").innerHTML = g;
+  const cMax = h1 - s0, cMin = h0 - s1;
+  $("cMax").textContent = f3(cMax); $("cMin").textContent = f3(cMin);
+  const v = $("fitVerdict");
+  if (cMin > 0) { v.textContent = "Clearance fit: the pin always slides."; v.className = "verdict ok"; }
+  else if (cMax < 0) { v.textContent = "Interference fit: the pin must always be pressed in."; v.className = "verdict bad"; }
+  else { v.textContent = "Transition fit: some pairs slide, some need pressing."; v.className = "verdict warn"; }
+}
+["fD", "fS", "fV"].forEach(id => $(id).oninput = fitFromSliders);
+["hMin", "hMax", "sMin", "sMax"].forEach(id => $(id).oninput = () => { manual = true; drawFit(); });
+fitFromSliders();
+
+// ---------------- chain vs baseline ----------------
+let scheme = "chain", errs = [0.2, 0.2, 0.2, 0.2, 0.2];
+const NOM = [10, 30, 50, 70, 90], CLR = (6.5 - 6.0) / 2;
+document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { scheme = b.dataset.s; document.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x === b)); drawChain(); });
+$("cE").oninput = () => { errs = errs.map(() => +$("cE").value); drawChain(); };
+$("cSame").onclick = () => { errs = errs.map(() => +$("cE").value); drawChain(); };
+$("cRand").onclick = () => { errs = errs.map(() => Math.round((Math.random() * 0.4 - 0.2) * 100) / 100); drawChain(); };
+function positions() {
+  // chain: hole 1 from the edge, then each hole from the previous one; baseline: every hole from the edge
+  if (scheme === "base") return NOM.map((n, i) => n + errs[i]);
+  const p = [NOM[0] + errs[0]];
+  for (let i = 1; i < 5; i++) p.push(p[i - 1] + 20 + errs[i]);
+  return p;
+}
+function drawChain() {
+  $("cEv").textContent = (+$("cE").value).toFixed(2) + " mm";
+  const p = positions(), off = p.map((x, i) => x - NOM[i]);
+  const shift = -(Math.max(...off) + Math.min(...off)) / 2;          // best sideways position of the strip
+  const worst = Math.max(...off.map(o => Math.abs(o + shift)));
+  const S = 6, X = x => 50 + x * S;
+  let g = `<rect x="${X(0 + shift)}" y="40" width="${100 * S}" height="${20 * S / 1.2}" fill="#eef3f9" stroke="#1f5fa8" rx="3"/>`;
+  p.forEach(x => g += `<circle cx="${X(x + shift)}" cy="90" r="${3.25 * S}" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>`);
+  NOM.forEach((x, i) => { const bad = Math.abs(off[i] + shift) > CLR; g += `<circle cx="${X(x)}" cy="90" r="${3.0 * S}" fill="${bad ? "#f3c6c2" : "#f6dcc2"}" stroke="${bad ? "#b3261e" : "#a15c00"}" stroke-width="1.5" opacity="0.9"/>`; });
+  g += `<text x="${X(50)}" y="200" font-size="13" text-anchor="middle" fill="#555">pins (orange) at exactly 10, 30, 50, 70, 90 mm; holes (blue outline) where this strip put them</text>`;
+  $("chainSvg").innerHTML = g;
+  let rows = `<tr><th>Hole</th><th>Position (mm)</th><th>Off by (mm)</th></tr>`;
+  p.forEach((x, i) => rows += `<tr><td>${i + 1}</td><td class="n">${x.toFixed(2)}</td><td class="n">${(x - NOM[i] >= 0 ? "+" : "") + (x - NOM[i]).toFixed(2)}</td></tr>`);
+  $("cTable").innerHTML = rows;
+  const v = $("chainVerdict");
+  v.textContent = worst <= CLR + 1e-9 ? `Drops on: no hole is more than ${worst.toFixed(2)} mm from its pin (limit 0.25 mm).`
+                                      : `Jams: one hole is ${worst.toFixed(2)} mm from its pin, more than the 0.25 mm clearance.`;
+  v.className = "verdict " + (worst <= CLR + 1e-9 ? "ok" : "bad");
+}
+drawChain();
+
+// ---------------- stack-up ----------------
+let dist = "normal";
+document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { dist = b.dataset.d; document.querySelectorAll("[data-d]").forEach(x => x.classList.toggle("on", x === b)); drawStack(); });
+["sL", "sLt", "sN", "sB", "sBt", "sData"].forEach(id => $(id).oninput = drawStack);
+function randn() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function draw1(t) { return dist === "normal" ? randn() * t / 3 : (Math.random() * 2 - 1) * t; }
+function drawStack() {
+  const L = +$("sL").value, Lt = +$("sLt").value, n = Math.max(1, Math.round(+$("sN").value)), B = +$("sB").value, Bt = +$("sBt").value;
+  const nom = L - n * B, wc = Lt + n * Bt, rss = Math.sqrt(Lt * Lt + n * Bt * Bt);
+  $("sTable").innerHTML = `<tr><th></th><th>gap from</th><th>to</th></tr>
+    <tr><td>Nominal</td><td class="n" colspan="2">${nom.toFixed(3)} mm</td></tr>
+    <tr><td>Worst case &plusmn;${wc.toFixed(3)}</td><td class="n">${(nom - wc).toFixed(3)}</td><td class="n">${(nom + wc).toFixed(3)}</td></tr>
+    <tr><td>RSS &plusmn;${rss.toFixed(3)}</td><td class="n">${(nom - rss).toFixed(3)}</td><td class="n">${(nom + rss).toFixed(3)}</td></tr>`;
+  const N = 20000, gaps = new Float64Array(N);
+  for (let k = 0; k < N; k++) { let s = 0; for (let i = 0; i < n; i++) s += B + draw1(Bt); gaps[k] = L + draw1(Lt) - s; }
+  const data = $("sData").value.split(/[\s,;]+/).filter(x => x !== "").map(Number).filter(Number.isFinite);
+  const lo = Math.min(nom - wc * 1.15, ...data), hi = Math.max(nom + wc * 1.15, ...data), bins = 60, h = new Array(bins).fill(0);
+  for (const g of gaps) { const b = Math.floor((g - lo) / (hi - lo) * bins); if (b >= 0 && b < bins) h[b]++; }
+  const hm = Math.max(...h), X = x => 50 + (x - lo) / (hi - lo) * 620, Y = c => 240 - c / hm * 190;
+  let s = "";
+  h.forEach((c, i) => s += `<rect x="${X(lo + i * (hi - lo) / bins)}" y="${Y(c)}" width="${620 / bins - 1}" height="${240 - Y(c)}" fill="#c9cdd3"/>`);
+  const vline = (x, col, lab, y) => `<line x1="${X(x)}" y1="40" x2="${X(x)}" y2="240" stroke="${col}" stroke-width="2" stroke-dasharray="${col === "#b3261e" ? "6 4" : "0"}"/><text x="${X(x)}" y="${y}" font-size="12" text-anchor="middle" fill="${col}">${lab}</text>`;
+  s += vline(nom - wc, "#b3261e", "worst case", 32) + vline(nom + wc, "#b3261e", "worst case", 32);
+  s += vline(nom - rss, "#1f5fa8", "RSS", 18) + vline(nom + rss, "#1f5fa8", "RSS", 18);
+  if (nom - wc < 0) s += `<rect x="50" y="40" width="${Math.max(0, X(0) - 50)}" height="200" fill="#b3261e" opacity="0.08"/><text x="${(50 + X(0)) / 2}" y="60" font-size="12" text-anchor="middle" fill="#b3261e">blocks don't fit</text>`;
+  data.forEach((d, i) => s += `<circle cx="${X(d)}" cy="${255 + (i % 3) * 7}" r="3.5" fill="#1d7a3a"/>`);
+  s += `<line x1="50" y1="240" x2="670" y2="240" stroke="#888"/>`;
+  for (let t = Math.ceil(lo * 10) / 10; t <= hi; t += 0.1) s += `<text x="${X(t)}" y="292" font-size="11" text-anchor="middle" fill="#555">${t.toFixed(1)}</text>`;
+  if (data.length) s += `<text x="670" y="292" font-size="11" text-anchor="end" fill="#1d7a3a">green dots: class data (${data.length})</text>`;
+  $("stackSvg").innerHTML = s;
+}
+drawStack();
+</script>
+</body>
+</html>

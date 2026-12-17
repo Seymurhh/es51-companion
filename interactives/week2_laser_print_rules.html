@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 2: Laser and print rules</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1150px; display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:8px 0; font-size:14px; }
+  input[type=number] { width:90px; padding:4px; font-size:14px; }
+  .big { font-size:18px; font-weight:600; margin:10px 0; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  .pill { border:1px solid var(--line); background:#fff; padding:7px 14px; border-radius:18px; cursor:pointer; font-size:14px; }
+  .pill.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  @media (max-width: 860px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Laser and print rules</h1>
+  <p>ES 51 Week 2. Turn what you measured on the kerf comb and the print coupons into design rules for your chassis.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Find your laser's kerf</h2>
+    <p class="muted">The laser beam burns away a thin strip of material, the kerf. Every slot comes out wider than drawn, and every outline smaller.</p>
+    <label class="row">Sheet thickness you measured (mm) <input type="number" id="t" step="0.01" value="3.00"></label>
+    <label class="row">Drawn slot width that just grips the tab (mm) <input type="number" id="w" step="0.05" value="2.85"></label>
+    <div class="big" id="kerf"></div>
+    <svg id="slotSvg" viewBox="0 0 520 190"></svg>
+    <p class="muted">Kerf = sheet thickness &minus; the drawn width that grips. The cut slot is the drawn width plus one kerf (half on each side).</p>
+  </section>
+  <section class="card">
+    <h2>2. Draw your slots and holes</h2>
+    <p class="muted">Use your kerf to decide what to draw. Allowance: + leaves a gap, &minus; makes it press.</p>
+    <table id="rules"></table>
+    <p class="muted" style="margin-top:10px">Outside profiles shrink by half a kerf on each side; holes and slots grow by half a kerf on each side. For a part that must be exact, offset the outline by half a kerf in the laser software.</p>
+  </section>
+  <section class="card">
+    <h2>3. Why the upright coupon snapped</h2>
+    <div><button class="pill on" data-o="flat">Printed flat</button> <button class="pill" data-o="up">Printed upright</button></div>
+    <svg id="printSvg" viewBox="0 0 520 230"></svg>
+    <p id="printTxt"></p>
+  </section>
+  <section class="card">
+    <h2>Rules to take to your chassis</h2>
+    <ol id="take"></ol>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function update() {
+  const t = +$("t").value, w = +$("w").value, k = t - w;
+  $("kerf").textContent = `Kerf ≈ ${k.toFixed(2)} mm`;
+  // slot drawing: drawn width (dashed) and cut width (solid), tab thickness shown
+  const S = 40, cx = 260, dw = w * S, cw = (w + k) * S, tw = t * S;
+  let g = `<rect x="40" y="40" width="440" height="110" fill="#eef3f9" stroke="#1f5fa8"/>`;
+  g += `<rect x="${cx - cw / 2}" y="40" width="${cw}" height="80" fill="#fff" stroke="#1f5fa8"/>`;
+  g += `<rect x="${cx - dw / 2}" y="40" width="${dw}" height="80" fill="none" stroke="#b3261e" stroke-dasharray="5 4"/>`;
+  g += `<rect x="${cx - tw / 2}" y="10" width="${tw}" height="100" fill="#f6dcc2" stroke="#a15c00" opacity="0.85"/>`;
+  g += `<text x="${cx}" y="170" font-size="13" text-anchor="middle" fill="#b3261e">drawn ${w.toFixed(2)}</text>`;
+  g += `<text x="${cx + cw / 2 + 8}" y="100" font-size="13" fill="#1f5fa8">cut ${(w + k).toFixed(2)}</text>`;
+  g += `<text x="${cx - tw / 2 - 8}" y="28" font-size="13" text-anchor="end" fill="#a15c00">tab ${t.toFixed(2)}</text>`;
+  $("slotSvg").innerHTML = g;
+  const row = (name, allow) => `<tr><td>${name}</td><td class="n">${(t - k + allow).toFixed(2)} mm</td></tr>`;
+  $("rules").innerHTML = `<tr><td><b>Slot for a ${t.toFixed(2)} mm sheet</b></td><td class="n">draw</td></tr>`
+    + row("Press fit (allowance −0.05)", -0.05) + row("Snug, holds by friction (0)", 0) + row("Slides freely (+0.10)", 0.10)
+    + `<tr><td><b>Hole for a 3 mm screw (slides through)</b></td><td class="n">${(3.2 - k).toFixed(2)} mm</td></tr>`;
+  $("take").innerHTML = `<li>Measure the sheet: "3 mm" acrylic or plywood is often 2.8 to 3.2 mm.</li>
+    <li>Draw a snug slot ${(t - k).toFixed(2)} mm wide for this sheet on this laser (kerf ${k.toFixed(2)} mm).</li>
+    <li>Cut a small test comb whenever the sheet or the laser changes.</li>
+    <li>Print parts so the load runs along the layers, not across them.</li>`;
+}
+["t", "w"].forEach(id => $(id).oninput = update); update();
+
+function printView(o) {
+  document.querySelectorAll("[data-o]").forEach(b => b.classList.toggle("on", b.dataset.o === o));
+  let g = "";
+  const up = o === "up";
+  // bar 60 x 10 shown from the side, bending load in the middle
+  g += `<rect x="70" y="90" width="380" height="50" fill="#f3e2c4" stroke="#8a5a1c"/>`;
+  if (up) for (let x = 78; x < 450; x += 8) g += `<line x1="${x}" y1="90" x2="${x}" y2="140" stroke="#c49a5a" stroke-width="1"/>`;
+  else for (let y = 96; y < 140; y += 6) g += `<line x1="70" y1="${y}" x2="450" y2="${y}" stroke="#c49a5a" stroke-width="1"/>`;
+  g += `<polygon points="70,140 60,165 80,165" fill="#555"/><polygon points="450,140 440,165 460,165" fill="#555"/>`;
+  g += `<line x1="260" y1="30" x2="260" y2="85" stroke="#b3261e" stroke-width="3"/><polygon points="252,78 268,78 260,90" fill="#b3261e"/><text x="270" y="45" font-size="13" fill="#b3261e">push</text>`;
+  g += `<text x="260" y="200" font-size="13" text-anchor="middle" fill="#555">thin lines: printed layers (seen from the side)</text>`;
+  if (up) g += `<line x1="260" y1="90" x2="260" y2="140" stroke="#b3261e" stroke-width="3" stroke-dasharray="4 3"/><text x="270" y="130" font-size="13" fill="#b3261e">cracks between layers</text>`;
+  $("printSvg").innerHTML = g;
+  $("printTxt").textContent = up
+    ? "Printed upright, the layers stack along the bar. Bending pulls the bottom of the bar apart, which pulls neighbouring layers away from each other. Layers are only fused at their surfaces, so the bar snaps cleanly between two layers at a fraction of its full strength."
+    : "Printed flat, each layer runs the whole length of the bar. Bending stretches the plastic along the printed strands, which are continuous and strong, so the bar bends a long way before it breaks.";
+}
+document.querySelectorAll("[data-o]").forEach(b => b.onclick = () => printView(b.dataset.o)); printView("flat");
+</script>
+</body>
+</html>
