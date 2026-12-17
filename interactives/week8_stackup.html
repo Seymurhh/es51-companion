@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 8: Stack-up with class data</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stack-ups: worst case, RSS and the class's data</h1>
+  <p>ES 51 Week 8. Every team measured the gap at the end of its channel. Plot the class's gaps against the two predictions from week 2: which one describes what really happens?</p>
+</header>
+<main>
+  <section class="card"><h2>Class gaps (mm)</h2><textarea id="data" rows="5" style="width:100%;font-size:14px">0.49 0.45 0.49 0.71 0.61 0.51 0.64 0.50 0.51 0.53 0.63 0.48</textarea><p class="muted">One gap per team, separated by spaces. The values shown are the gaps the week 2 block designs would give; replace them with your class&rsquo;s measurements.</p><h2>Drawing</h2><label class="row"><span>Pocket (mm)</span> <input type="range" id="P" min="59" max="61" step="0.01" value="60.0"><span class="val" id="Pv"></span></label><label class="row"><span>Block (mm)</span> <input type="range" id="B" min="19.5" max="20.1" step="0.01" value="19.8"><span class="val" id="Bv"></span></label><label class="row"><span>Each tolerance &plusmn; (mm)</span> <input type="range" id="tol" min="0.01" max="0.3" step="0.01" value="0.1"><span class="val" id="tolv"></span></label><table id="out"></table></section>
+  <section class="card"><h2>Histogram against worst case and RSS</h2><svg id="svg" viewBox="0 0 700 380"></svg><p class="muted">Worst case adds the four tolerances (pocket and three blocks); RSS adds them as the square root of the sum of squares, treating the errors as random. The bars are your class; the curve is a normal distribution with your mean and standard deviation.</p></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["data","P","B","tol"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const P = +$("P").value, B = +$("B").value, tol = +$("tol").value; $("Pv").textContent = P.toFixed(2); $("Bv").textContent = B.toFixed(2); $("tolv").textContent = tol.toFixed(2);
+  const x = $("data").value.split(/[\s,;]+/).map(Number).filter(v => isFinite(v) && v !== 0), n = x.length;
+  const nom = P - 3 * B, wc = 4 * tol, rss = Math.sqrt(4) * tol, m = x.reduce((a, b) => a + b, 0) / Math.max(n, 1);
+  const sd = n > 1 ? Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : 0;
+  const inR = x.filter(v => Math.abs(v - nom) <= rss + 1e-9).length, inW = x.filter(v => Math.abs(v - nom) <= wc + 1e-9).length;
+  $("out").innerHTML = `<tr><td>Nominal gap</td><td class="n">${nom.toFixed(2)} mm</td></tr><tr><td>Worst case</td><td class="n">${(nom - wc).toFixed(2)} to ${(nom + wc).toFixed(2)}</td></tr>
+    <tr><td>RSS</td><td class="n">${(nom - rss).toFixed(2)} to ${(nom + rss).toFixed(2)}</td></tr><tr><td>Class: n, mean, sd</td><td class="n">${n}, ${m.toFixed(3)}, ${sd.toFixed(3)}</td></tr>
+    <tr><td>Inside RSS / inside worst case</td><td class="n">${inR} / ${inW} of ${n}</td></tr>`;
+  const lo = nom - wc - 0.05, hi = nom + wc + 0.05, X = v => 50 + (v - lo) / (hi - lo) * 620, bw = (hi - lo) / 24;
+  const bins = Array(24).fill(0); x.forEach(v => { const i = Math.floor((v - lo) / bw); if (i >= 0 && i < 24) bins[i]++; });
+  const mx = Math.max(...bins, 1), Y = c => 320 - c / mx * 240;
+  let s = `<rect x="${X(nom - wc)}" y="60" width="${X(nom + wc) - X(nom - wc)}" height="260" fill="#fbe3e1"/><rect x="${X(nom - rss)}" y="60" width="${X(nom + rss) - X(nom - rss)}" height="260" fill="#d9eedd"/>`;
+  bins.forEach((c, i) => { if (c) s += `<rect x="${X(lo + i * bw) + 1}" y="${Y(c)}" width="${X(lo + bw) - X(lo) - 2}" height="${320 - Y(c)}" fill="#1f5fa8" opacity="0.8"/>`; });
+  if (sd > 0) { let d = ""; for (let i = 0; i <= 100; i++) { const v = lo + (hi - lo) * i / 100, f = n * bw * Math.exp(-0.5 * ((v - m) / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI)); d += `${i ? "L" : "M"}${X(v)},${Y(f)} `; } s += `<path d="${d}" fill="none" stroke="#1b1b1b" stroke-width="2"/>`; }
+  s += `<line x1="50" y1="320" x2="670" y2="320" stroke="#333"/>`;
+  for (let k = 0; k <= 6; k++) { const v = lo + (hi - lo) * k / 6; s += `<text x="${X(v)}" y="340" font-size="12" text-anchor="middle">${v.toFixed(2)}</text>`; }
+  s += `<line x1="${X(nom)}" y1="60" x2="${X(nom)}" y2="320" stroke="#333" stroke-dasharray="4 4"/><text x="${X(nom) + 4}" y="74" font-size="12">nominal</text>`;
+  s += `<text x="${X(nom - wc) + 4}" y="52" font-size="12" fill="#b3261e">worst case</text><text x="${X(nom - rss) + 4}" y="96" font-size="12" fill="#1d7a3a">RSS</text><text x="360" y="368" font-size="13" text-anchor="middle">Gap (mm)</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

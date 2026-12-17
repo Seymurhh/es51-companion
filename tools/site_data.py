@@ -116,6 +116,13 @@ KEY_IDEAS = {
         "F_t tan 20 degrees pushes the gears apart. Both load the shafts and bearings.",
     18: "A shaft in two bearings with an overhung load is a lever: close bearings carry several times the load and magnify "
         "any play at the tip. Space bearings at least as far apart as the overhang, and check the bearing's rating.",
+    20: "Stress is force per unit area, and a part fails when the stress reaches its strength. A hole removes material and "
+        "also concentrates the stress at its edges, which matters most for brittle materials such as printed PLA. "
+        "A factor of safety covers what you do not know.",
+    21: "A stack of parts collects every part's error. Worst case adds all the tolerances; root-sum-square assumes random "
+        "errors that partly cancel, and matches what a batch of parts really does. Fits such as H7/g6 set clearance by standard.",
+    22: "A position tolerance gives each hole a round zone for its centre. Checked at maximum material condition, a larger "
+        "hole earns bonus tolerance, and a functional gauge with pins at the virtual condition checks it in one go.",
 }
 
 DEMOS = {
@@ -245,6 +252,30 @@ DEMOS = {
          "interactive": ("Bearing spacing", "interactives/week7_bearings.html",
                          "Bearing loads, tip play, shaft stress and bearing life against spacing."),
          "worksheet": ("Worksheet: Where should the bearings go?", "assets/worksheets/W7-Bearings-Classwork.pdf")},
+    20: {"title": "Two strips, one with a hole",
+         "image": "assets/img/coupons.jpg",
+         "caption": "Rendering of the printed tensile coupons: one plain, one broken at its hole.",
+         "text": "Pull two printed strips apart with a luggage scale. The hole removes 40% of the width, but it costs more than "
+                 "40% of the strength. Then size a bracket with a factor of safety.",
+         "interactive": ("Stress at a hole", "interactives/week8_stress.html",
+                         "Stress, stress concentration and the factor of safety for a strip with a hole."),
+         "worksheet": ("Worksheet: Why did it break at the hole?", "assets/worksheets/W8-Stress-Classwork.pdf")},
+    21: {"title": "The stack-up channel returns",
+         "image": "assets/img/tolerance_kit.jpg",
+         "caption": "Rendering of the week 2 tolerance kit; the channel and its blocks are at the front.",
+         "text": "Every team measures the gap at the end of its channel from week 2. The class's gaps go on one histogram, "
+                 "against the worst-case and root-sum-square predictions.",
+         "interactive": ("Stack-up with class data", "interactives/week8_stackup.html",
+                         "Paste the class's gaps; see them against worst case and RSS."),
+         "worksheet": ("Worksheet: Worst case or RSS?", "assets/worksheets/W8-Stackup-Classwork.pdf")},
+    22: {"title": "A functional gauge",
+         "image": "assets/img/gdt.jpg",
+         "caption": "Rendering of the functional gauge with one plate on its pins, and two plates beside it.",
+         "text": "Drop four plates onto a gauge whose pins sit at the true positions. Two plates have the same misplaced hole; "
+                 "only the one with larger holes passes. That is bonus tolerance.",
+         "interactive": ("Position tolerance", "interactives/week8_gdt.html",
+                         "The round tolerance zone, MMC, bonus tolerance and the gauge pin size."),
+         "worksheet": ("Worksheet: Will the plate pass the gauge?", "assets/worksheets/W8-GDT-Classwork.pdf")},
 }
 
 # Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).

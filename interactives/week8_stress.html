@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 8: Stress at a hole</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stress, holes and the factor of safety</h1>
+  <p>ES 51 Week 8. A hole takes away material, and it also concentrates the stress at its edges. Brittle materials such as printed PLA feel that peak; ductile metals mostly do not.</p>
+</header>
+<main>
+  <section class="card"><h2>Strip and load</h2><label class="row"><span>Load (N)</span> <input type="range" id="F" min="10" max="400" step="5" value="100"><span class="val" id="Fv"></span></label><label class="row"><span>Width W (mm)</span> <input type="range" id="W" min="3" max="30" step="0.5" value="5"><span class="val" id="Wv"></span></label><label class="row"><span>Thickness t (mm)</span> <input type="range" id="t" min="0.6" max="6" step="0.1" value="1.2"><span class="val" id="tv"></span></label><label class="row"><span>Hole diameter d (mm)</span> <input type="range" id="d" min="0" max="10" step="0.1" value="2"><span class="val" id="dv"></span></label><label class="row"><span>Strength (MPa)</span> <input type="range" id="Su" min="10" max="300" step="1" value="40"><span class="val" id="Suv"></span></label><label class="row"><span>Material behaves</span> <select id="beh"><option value="b">brittle (printed PLA, acrylic)</option><option value="d">ductile (aluminium, steel)</option></select></label><table id="out"></table><div class="verdict" id="verdict"></div><p class="muted">Stress &sigma; = F/A. Near a hole the stress peaks at K<sub>t</sub> times the average on the net section; K<sub>t</sub> follows the chart for a central hole in a strip under tension (about 3 for a tiny hole, about 2.2 when d/W = 0.4). A ductile material yields locally and spreads the load, so its strength is set by the net area; a brittle one cracks at the peak. Factor of safety n = strength / stress.</p></section>
+  <section class="card"><h2>Stress across the strip at the hole</h2><svg id="svg" viewBox="0 0 700 400"></svg></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["F","W","t","d","Su","beh"].forEach(id => $(id).oninput = draw);
+function Kt(r) { r = Math.min(Math.max(r, 0), 0.65); return 3.0 - 3.13 * r + 3.66 * r * r - 1.53 * r ** 3; }
+function draw() {
+  const F = +$("F").value, W = +$("W").value, t = +$("t").value, d = Math.min(+$("d").value, 0.8 * +$("W").value), Su = +$("Su").value, b = $("beh").value === "b";
+  for (const [id, f] of [["F",0],["W",1],["t",1],["d",1],["Su",0]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const A = W * t, An = (W - d) * t, s0 = F / A, sn = F / An, k = d > 0 ? Kt(d / W) : 1, smax = k * sn, sdes = b ? smax : sn, n = Su / sdes, Fb = b ? Su * An / k : Su * An;
+  $("out").innerHTML = `<tr><td>Stress away from the hole</td><td class="n">${s0.toFixed(1)} MPa</td></tr><tr><td>Average stress on the net section</td><td class="n">${sn.toFixed(1)} MPa</td></tr>
+    <tr><td>K<sub>t</sub> (d/W = ${(d / W).toFixed(2)})</td><td class="n">${k.toFixed(2)}</td></tr><tr><td>Peak stress at the hole edge</td><td class="n">${smax.toFixed(1)} MPa</td></tr>
+    <tr><td>Factor of safety</td><td class="n">${n.toFixed(2)}</td></tr><tr><td>Load that breaks it</td><td class="n">${Fb.toFixed(0)} N (${(Fb / 9.81).toFixed(1)} kg)</td></tr>`;
+  const v = $("verdict"); v.textContent = n < 1 ? "Breaks." : n < 2 ? "Holds, but with little margin." : "Holds with a good margin."; v.className = "verdict " + (n < 2 ? "bad" : "ok");
+  const S = 520 / W, x0 = 90, y0 = 330, hs = 250 / Math.max(smax, s0, Su);
+  let s = `<rect x="${x0}" y="${y0}" width="${W * S}" height="18" fill="#f0c674" stroke="#8a5a1c"/>`;
+  if (d > 0) s += `<rect x="${x0 + (W - d) / 2 * S}" y="${y0}" width="${d * S}" height="18" fill="#fff" stroke="#8a5a1c"/>`;
+  const pts = []; for (let i = 0; i <= 80; i++) { const x = i / 80 * W, rr = Math.abs(x - W / 2); if (d > 0 && rr < d / 2) continue;
+    const sx = d > 0 ? sn * (1 + (k - 1) * Math.exp(-(rr - d / 2) / (0.12 * W + 0.15 * d))) : s0; pts.push([x0 + x * S, y0 - sx * hs]); }
+  for (const seg of [pts.filter(p => p[0] < x0 + W * S / 2), pts.filter(p => p[0] > x0 + W * S / 2)]) if (seg.length) s += `<polyline points="${seg.map(p => p.join(",")).join(" ")}" fill="none" stroke="#b3261e" stroke-width="2.5"/>`;
+  s += `<line x1="${x0}" y1="${y0 - s0 * hs}" x2="${x0 + W * S}" y2="${y0 - s0 * hs}" stroke="#1f5fa8" stroke-dasharray="6 4"/><text x="${x0 + W * S + 6}" y="${y0 - s0 * hs + 4}" font-size="12" fill="#1f5fa8">F/A</text>`;
+  s += `<line x1="${x0}" y1="${y0 - Su * hs}" x2="${x0 + W * S}" y2="${y0 - Su * hs}" stroke="#1d7a3a"/><text x="${x0 + W * S + 6}" y="${y0 - Su * hs + 4}" font-size="12" fill="#1d7a3a">strength</text>`;
+  s += `<text x="${x0}" y="${y0 + 40}" font-size="13">Red: stress across the strip at the hole (a sketch of the peak). Blue: the average away from the hole.</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

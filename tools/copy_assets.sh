@@ -39,4 +39,8 @@ W7="../In-Class Activities/Week 7 - Gear Forces and Bearings"
 for n in gear_forces bearings; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W7/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
 cp "$W7/worksheets/W7-GearForces-Classwork.pdf" "$W7/worksheets/W7-Bearings-Classwork.pdf" assets/worksheets/
 cp "$W7/web/week7_gear_forces.html" "$W7/web/week7_bearings.html" interactives/
+W8="../In-Class Activities/Week 8 - Stress, Stack-ups and GD&T"
+for n in coupons gdt; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W8/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
+cp "$W8/worksheets/W8-Stress-Classwork.pdf" "$W8/worksheets/W8-Stackup-Classwork.pdf" "$W8/worksheets/W8-GDT-Classwork.pdf" assets/worksheets/
+cp "$W8/web/week8_stress.html" "$W8/web/week8_stackup.html" "$W8/web/week8_gdt.html" interactives/
 echo "assets copied"

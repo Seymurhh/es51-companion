@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 8: Position tolerance</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Position tolerance, bonus and the functional gauge</h1>
+  <p>ES 51 Week 8. A position tolerance gives each hole a round zone for its centre. Checked at maximum material condition, a bigger hole earns a bigger zone: the bonus tolerance a functional gauge checks for free.</p>
+</header>
+<main>
+  <section class="card"><h2>Specification</h2><label class="row"><span>Hole size, nominal (mm)</span> <input type="range" id="H" min="4" max="10" step="0.1" value="6.8"><span class="val" id="Hv"></span></label><label class="row"><span>Size tolerance &plusmn; (mm)</span> <input type="range" id="st" min="0" max="0.5" step="0.05" value="0.2"><span class="val" id="stv"></span></label><label class="row"><span>Position tolerance at MMC (dia, mm)</span> <input type="range" id="pt" min="0" max="1.5" step="0.05" value="0.6"><span class="val" id="ptv"></span></label><h2 style='margin-top:12px'>One hole as made</h2><label class="row"><span>Actual hole size (mm)</span> <input type="range" id="hs" min="4" max="10.5" step="0.05" value="6.8"><span class="val" id="hsv"></span></label><label class="row"><span>Off in x (mm)</span> <input type="range" id="dx" min="-0.8" max="0.8" step="0.01" value="0.45"><span class="val" id="dxv"></span></label><label class="row"><span>Off in y (mm)</span> <input type="range" id="dy" min="-0.8" max="0.8" step="0.01" value="0"><span class="val" id="dyv"></span></label><table id="out"></table><div class="verdict" id="verdict"></div><p class="muted">MMC (maximum material condition) is the smallest hole. Virtual condition = MMC &minus; position tolerance: the size of a gauge pin at the true position. A hole larger than MMC gains bonus tolerance equal to the extra size. Position error is twice the distance from the true position (a diameter).</p></section>
+  <section class="card"><h2>Tolerance zone (drawn 150 times larger)</h2><svg id="svg" viewBox="0 0 700 420"></svg><p class="muted">Dashed circle: the zone allowed at MMC. Green circle: the zone with the bonus for this hole size. Dot: the hole&rsquo;s centre. Square: the &plusmn; coordinate tolerance that fits inside the MMC circle; the round zone is 57% larger.</p></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["H","st","pt","hs","dx","dy"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const H = +$("H").value, st = +$("st").value, pt = +$("pt").value, hs = +$("hs").value, dx = +$("dx").value, dy = +$("dy").value;
+  for (const [id, f] of [["H",2],["st",2],["pt",2],["hs",2],["dx",2],["dy",2]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const MMC = H - st, LMC = H + st, VC = MMC - pt, sizeOK = hs >= MMC - 1e-9 && hs <= LMC + 1e-9, bonus = Math.max(0, hs - MMC), allow = pt + bonus, err = 2 * Math.hypot(dx, dy);
+  const gauge = (hs - VC) / 2 >= Math.hypot(dx, dy) - 1e-9;
+  $("out").innerHTML = `<tr><td>MMC / LMC</td><td class="n">${MMC.toFixed(2)} / ${LMC.toFixed(2)} mm</td></tr><tr><td>Virtual condition (gauge pin)</td><td class="n">${VC.toFixed(2)} mm</td></tr>
+    <tr><td>Bonus for this hole</td><td class="n">${bonus.toFixed(2)} mm</td></tr><tr><td>Position allowed</td><td class="n">&empty;${allow.toFixed(2)} mm</td></tr>
+    <tr><td>Position error</td><td class="n">&empty;${err.toFixed(2)} mm</td></tr><tr><td>Fits the gauge pin?</td><td class="n">${gauge ? "yes" : "no"}</td></tr>`;
+  const okk = sizeOK && err <= allow + 1e-9, v = $("verdict");
+  v.textContent = !sizeOK ? "Rejected: the hole size is outside its tolerance." : okk ? "Accepted." : "Rejected: the hole is too far from its true position."; v.className = "verdict " + (okk ? "ok" : "bad");
+  const cx = 350, cy = 210, S = 150;
+  let s = `<line x1="${cx - 300}" y1="${cy}" x2="${cx + 300}" y2="${cy}" stroke="#ddd"/><line x1="${cx}" y1="10" x2="${cx}" y2="410" stroke="#ddd"/>`;
+  const q = pt / 2 / Math.SQRT2 * S; s += `<rect x="${cx - q}" y="${cy - q}" width="${2 * q}" height="${2 * q}" fill="none" stroke="#999"/>`;
+  s += `<circle cx="${cx}" cy="${cy}" r="${allow / 2 * S}" fill="#d9eedd" stroke="#1d7a3a" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${pt / 2 * S}" fill="none" stroke="#333" stroke-dasharray="6 4"/>`;
+  s += `<circle cx="${cx + dx * S}" cy="${cy - dy * S}" r="7" fill="${okk ? "#1d7a3a" : "#b3261e"}"/><text x="${cx + 8}" y="${cy - 8}" font-size="12">true position</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>
