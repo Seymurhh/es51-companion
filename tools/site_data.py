@@ -106,6 +106,12 @@ KEY_IDEAS = {
         "Power, torque times speed, is largest halfway, at half the stall torque.",
     13: "A gear pair trades speed for torque: the ratio G multiplies torque and divides speed, and the power stays the same "
         "apart from friction. The fastest climb uses the ratio that puts the motor at about half its stall torque.",
+    14: "A moulded part comes out only if its walls taper away from the way it leaves (draft) and nothing hooks behind the "
+        "mould wall (an undercut). Make the cavity larger by the material's shrinkage, and cut it with tools that can reach.",
+    15: "Two operating points set the total gear ratio: the steepest ramp sets the least ratio that keeps the motor below "
+        "half stall, and the top speed sets the most. Choose a ratio in that window, then build it from stages.",
+    16: "Gears mesh only at the centre distance m(z1 + z2)/2: closer and they bind, farther and they rattle. A belt sets "
+        "its own centre distance from its length, and needs a slot so it can be tensioned.",
 }
 
 DEMOS = {
@@ -195,6 +201,30 @@ DEMOS = {
          "interactive": ("Choosing a gear ratio", "interactives/week5_gearing.html",
                          "Climb speed against gear ratio for your robot, motor and ramp."),
          "worksheet": ("Worksheet: Which gear ratio climbs fastest?", "assets/worksheets/W5-Gearing-Classwork.pdf")},
+    14: {"title": "Plugs with and without draft, and a split mould",
+         "image": "assets/img/moulding.jpg",
+         "caption": "Rendering of the draft block with its three plugs, and the split mould with the beaded plug.",
+         "text": "Pull three plugs out of their pockets: the one with no draft drags all the way, the tapered ones come free "
+                 "after a millimetre or two. A plug with a bead only leaves when the mould splits in two.",
+         "interactive": ("Draft and shrinkage", "interactives/week6_moulding.html",
+                         "Lift a part out of a mould with or without draft; size the cavity for shrinkage."),
+         "worksheet": ("Worksheet: Will it come out of the mould?", "assets/worksheets/W6-Moulding-Classwork.pdf")},
+    15: {"title": "The ratio window",
+         "image": "assets/img/drivetrain.jpg",
+         "caption": "Rendering of one gear stage between a motor and a wheel.",
+         "text": "Find the least gear ratio that gets the robot up the ramp without overloading its motors, and the most that "
+                 "still reaches its top speed. Then build a ratio in that window from gear stages.",
+         "interactive": ("From operating points to a total ratio", "interactives/week6_drivetrain.html",
+                         "Set the motor, robot and targets; see the window of ratios that work."),
+         "worksheet": ("Worksheet: How much gearing does the robot need?", "assets/worksheets/W6-Drivetrain-Classwork.pdf")},
+    16: {"title": "A layout plate for gears and a belt",
+         "image": "assets/img/layout.jpg",
+         "caption": "Rendering of the layout plate with the gears on the correct holes and a GT2 belt.",
+         "text": "Mount the gears on three hole pairs, one correct, one 0.9 mm too close and one 1 mm too far, and feel the "
+                 "difference. Then fit a belt on a fixed pair and on a slot.",
+         "interactive": ("Laying out gears and belts", "interactives/week6_layout.html",
+                         "Centre distance, backlash and belt length for your own stage."),
+         "worksheet": ("Worksheet: Where do the holes go?", "assets/worksheets/W6-Layout-Classwork.pdf")},
 }
 
 # Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).

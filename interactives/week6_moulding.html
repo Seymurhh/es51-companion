@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 6: Draft and shrinkage</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Draft and shrinkage: will the part come out of the mould?</h1>
+  <p>ES 51 Week 6. A moulded part leaves the mould only if every wall tapers away from the way it comes out, and nothing hooks behind the mould wall (an undercut). It also shrinks as it cures.</p>
+</header>
+<main>
+  <section class="card"><h2>Draft</h2><label class="row">Draft angle (&deg;) <input type="range" id="th" min="0" max="5" step="0.25" value="1"><span class="val" id="thv"></span></label><label class="row">Depth of the wall (mm) <input type="range" id="dep" min="5" max="40" step="1" value="20"><span class="val" id="depv"></span></label><label class="row">Gap that frees the part (mm) <input type="range" id="gap" min="0.02" max="0.3" step="0.01" value="0.1"><span class="val" id="gapv"></span></label><h2 style='margin-top:12px'>Shrinkage</h2><label class="row">Wheel diameter wanted (mm) <input type="range" id="D" min="20" max="120" step="1" value="60"><span class="val" id="Dv"></span></label><label class="row">Linear shrinkage (%) <input type="range" id="sh" min="0" max="3" step="0.1" value="0.5"><span class="val" id="shv"></span></label><table id="out"></table><div class="verdict" id="verdict"></div><p class="muted">Draft is the taper of a wall away from the direction the part comes out. With draft &theta;, lifting the part by s opens a gap of s&middot;tan&theta; all round; with none, the walls rub for the whole depth. A cast part shrinks as it cures, so the mould is made larger by the shrinkage. The 0.5% default is an assumed value: check the datasheet of your casting material.</p></section>
+  <section class="card"><h2>Section through the mould and part</h2><svg id="svg" viewBox="0 0 700 440"></svg><p class="muted">Grey: mould. Blue: the cast part, lifted by the slider below. Red marks show walls still in contact.</p><label class="row">Lift the part (mm) <input type="range" id="lift" min="0" max="25" step="0.5" value="0"><span class="val" id="liftv"></span></label></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["th","dep","gap","D","sh","lift"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const th = +$("th").value, dep = +$("dep").value, gap = +$("gap").value, D = +$("D").value, sh = +$("sh").value, lift = +$("lift").value;
+  for (const [id, f] of [["th",2],["dep",0],["gap",2],["D",0],["sh",1],["lift",1]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const t = Math.tan(th * Math.PI / 180), s = th > 0 ? gap / t : Infinity, Dm = D / (1 - sh / 100);
+  $("out").innerHTML = `<tr><td>Lift before the part is free</td><td class="n">${th > 0 ? s.toFixed(1) + " mm" : "never: it rubs the full " + dep + " mm"}</td></tr>
+    <tr><td>Wall taper over the depth (each side)</td><td class="n">${(dep * t).toFixed(2)} mm</td></tr>
+    <tr><td>Mould diameter for a ${D} mm part</td><td class="n">${Dm.toFixed(2)} mm</td></tr>
+    <tr><td>Size lost with no shrink allowance</td><td class="n">${(Dm - D).toFixed(2)} mm</td></tr>`;
+  const v = $("verdict"); v.textContent = th === 0 ? "No draft: the part drags all the way out." : s < dep ? `Free after ${s.toFixed(1)} mm of lift.` : "Barely any release before it is out.";
+  v.className = "verdict " + (th === 0 ? "bad" : "ok");
+  const S = 9, cx = 350, top = 70, rt = 20, rb = rt - dep * t;
+  const P = (r, z) => [cx + r * S, top + z * S / 2.2];
+  let svg = `<rect x="80" y="${top}" width="540" height="${dep * S / 2.2 + 60}" fill="#d6d6d6"/>`;
+  const pocket = [P(-rt - 0.0, 0), P(rt, 0), P(rb, dep), P(-rb, dep)];
+  svg += `<polygon points="${pocket.map(p => p.join(",")).join(" ")}" fill="#fff"/>`;
+  const L = lift * S / 2.2, part = [P(-rt, 0), P(rt, 0), P(rb, dep), P(-rb, dep)].map(([x, y]) => [x, y - L]);
+  svg += `<polygon points="${part.map(p => p.join(",")).join(" ")}" fill="#9fc0e6" stroke="#1f5fa8" stroke-width="1.5"/>`;
+  const contact = th === 0 ? lift < dep : lift * t * 1 < gap * 0.3;
+  if (contact) { const zc = Math.max(0, lift); svg += `<line x1="${P(-rt,0)[0]}" y1="${top}" x2="${P(-rb,dep)[0]}" y2="${P(-rb,dep)[1]}" stroke="#b3261e" stroke-width="4"/><line x1="${P(rt,0)[0]}" y1="${top}" x2="${P(rb,dep)[0]}" y2="${P(rb,dep)[1]}" stroke="#b3261e" stroke-width="4"/>`; }
+  svg += `<text x="90" y="${top - 12}" font-size="14">draft ${th}°, depth ${dep} mm (widths not to scale with depth)</text>`;
+  $("svg").innerHTML = svg;
+}
+draw();
+</script>
+</body>
+</html>

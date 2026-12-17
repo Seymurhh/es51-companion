@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 6: Total ratio from operating points</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } input[type=number] { width:80px; padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>From operating points to a total ratio</h1>
+  <p>ES 51 Week 6. A drivetrain must do two things: climb the steepest ramp without overloading the motor, and reach its top speed on the flat. Each sets a limit on the total gear ratio.</p>
+</header>
+<main>
+  <section class="card"><h2>Motor (each)</h2><label class="row"><span>Stall torque (N&middot;m)</span> <input type="number" id="Ts" value="0.040" step="0.005"></label><label class="row">Free speed (rpm) <input type="number" id="n0" value="15000" step="500"></label><label class="row">Motors driving <input type="number" id="nm" value="2" step="1" min="1" max="4"></label><h2 style='margin-top:12px'>Robot</h2><label class="row">Mass (kg) <input type="range" id="M" min="0.5" max="5" step="0.1" value="2.0"><span class="val" id="Mv"></span></label><label class="row">Wheel radius (mm) <input type="range" id="rw" min="15" max="80" step="1" value="40"><span class="val" id="rwv"></span></label><label class="row">Drivetrain efficiency <input type="range" id="eta" min="0.5" max="1" step="0.01" value="0.85"><span class="val" id="etav"></span></label><h2 style='margin-top:12px'>Operating points</h2><label class="row">Ramp angle (&deg;) <input type="range" id="th" min="0" max="40" step="1" value="30"><span class="val" id="thv"></span></label><label class="row">Ramp: motor at this share of stall <input type="range" id="frac" min="0.2" max="0.8" step="0.05" value="0.5"><span class="val" id="fracv"></span></label><label class="row">Flat: top speed wanted (m/s) <input type="range" id="v" min="0.2" max="3" step="0.05" value="1.0"><span class="val" id="vv"></span></label><label class="row">Flat: motor at this share of free speed <input type="range" id="ff" min="0.5" max="0.95" step="0.05" value="0.8"><span class="val" id="ffv"></span></label><label class="row">Your total ratio G <input type="range" id="G" min="1" max="80" step="0.5" value="27"><span class="val" id="Gv"></span></label><table id="out"></table><div class="verdict" id="verdict"></div></section>
+  <section class="card"><h2>The ratio window</h2><svg id="svg" viewBox="0 0 700 380"></svg><p class="muted">Two operating points set the total ratio. The ramp needs enough torque: G at least G<sub>min</sub>, so the motor works at or below the chosen share of stall. The flat needs enough speed: G at most G<sub>max</sub>, so the top speed is reached near free speed. Any G in between works; then build it from stages you can make. The default motor values are typical of a 280-size motor and are assumed.</p></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["Ts","n0","nm","M","rw","eta","th","frac","v","ff","G"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const Ts = +$("Ts").value, w0 = +$("n0").value * Math.PI / 30, nm = Math.max(1, +$("nm").value), M = +$("M").value, rw = +$("rw").value / 1000;
+  const eta = +$("eta").value, th = +$("th").value, frac = +$("frac").value, v = +$("v").value, ff = +$("ff").value, G = +$("G").value;
+  for (const [id, f] of [["M",1],["rw",0],["eta",2],["th",0],["frac",2],["v",2],["ff",2],["G",1]]) $(id + "v").textContent = (+$(id).value).toFixed(f);
+  const TL = M * 9.81 * Math.sin(th * Math.PI / 180) * rw / nm, Gmin = TL / (eta * frac * Ts), Gmax = ff * w0 * rw / v;
+  const Tm = TL / (G * eta), wm = w0 * (1 - Tm / Ts), vr = Tm < Ts ? wm / G * rw : 0, vf = ff * w0 / G * rw;
+  $("out").innerHTML = `<tr><td>Wheel torque per motor on the ramp</td><td class="n">${TL.toFixed(3)} N·m</td></tr>
+    <tr><td>G<sub>min</sub> (ramp)</td><td class="n">${Gmin.toFixed(1)}</td></tr><tr><td>G<sub>max</sub> (flat)</td><td class="n">${Gmax.toFixed(1)}</td></tr>
+    <tr><td>At G = ${G}: motor on the ramp</td><td class="n">${(100 * Tm / Ts).toFixed(0)}% of stall</td></tr>
+    <tr><td>Ramp speed / flat speed</td><td class="n">${vr.toFixed(2)} / ${vf.toFixed(2)} m/s</td></tr>`;
+  const okk = G >= Gmin && G <= Gmax, vd = $("verdict");
+  vd.textContent = Gmin > Gmax ? "No ratio meets both: change the motor, the wheel or the targets." : okk ? "This ratio meets both operating points." : G < Gmin ? "Too low: the motor works too hard on the ramp." : "Too high: the robot cannot reach the top speed.";
+  vd.className = "verdict " + (okk ? "ok" : "bad");
+  const X = g => 60 + Math.log(g) / Math.log(100) * 600;
+  let s = `<line x1="60" y1="300" x2="660" y2="300" stroke="#333"/>`;
+  for (const g of [1,2,5,10,20,50,100]) s += `<line x1="${X(g)}" y1="300" x2="${X(g)}" y2="306" stroke="#333"/><text x="${X(g)}" y="324" font-size="13" text-anchor="middle">${g}</text>`;
+  s += `<text x="360" y="352" font-size="13" text-anchor="middle">Total ratio G (log scale)</text>`;
+  if (Gmin < Gmax) s += `<rect x="${X(Math.max(1, Gmin))}" y="120" width="${X(Math.min(100, Gmax)) - X(Math.max(1, Gmin))}" height="150" fill="#d9eedd"/>`;
+  s += `<line x1="${X(Gmin)}" y1="90" x2="${X(Gmin)}" y2="300" stroke="#b3261e" stroke-width="2"/><text x="${X(Gmin) + 4}" y="104" font-size="13" fill="#b3261e">G min = ${Gmin.toFixed(1)} (ramp)</text>`;
+  s += `<line x1="${X(Gmax)}" y1="60" x2="${X(Gmax)}" y2="300" stroke="#1f5fa8" stroke-width="2"/><text x="${X(Gmax) + 4}" y="74" font-size="13" fill="#1f5fa8">G max = ${Gmax.toFixed(1)} (flat)</text>`;
+  s += `<circle cx="${X(G)}" cy="200" r="9" fill="${okk ? "#1d7a3a" : "#b3261e"}"/><text x="${X(G)}" y="232" font-size="13" text-anchor="middle">your G</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

@@ -31,4 +31,8 @@ sips -s format jpeg -s formatOptions 82 -Z 1400 "$W5/previews/render_motor_lift.
 sips -s format jpeg -s formatOptions 82 -Z 1400 "$W5/previews/render_gear_balance.png" --out assets/img/gear_balance.jpg >/dev/null
 cp "$W5/worksheets/W5-Motor-Classwork.pdf" "$W5/worksheets/W5-Gearing-Classwork.pdf" assets/worksheets/
 cp "$W5/web/week5_motor.html" "$W5/web/week5_gearing.html" interactives/
+W6="../In-Class Activities/Week 6 - Moulding and Drivetrain"
+for n in moulding drivetrain layout; do sips -s format jpeg -s formatOptions 82 -Z 1400 "$W6/previews/render_$n.png" --out assets/img/$n.jpg >/dev/null; done
+cp "$W6/worksheets/W6-Moulding-Classwork.pdf" "$W6/worksheets/W6-Drivetrain-Classwork.pdf" "$W6/worksheets/W6-Layout-Classwork.pdf" assets/worksheets/
+cp "$W6/web/week6_moulding.html" "$W6/web/week6_drivetrain.html" "$W6/web/week6_layout.html" interactives/
 echo "assets copied"
