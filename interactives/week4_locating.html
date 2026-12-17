@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 4: Locating and fastening</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:370px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:8px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } select { padding:4px; font-size:14px; }
+  .val { min-width:64px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Locating with pins, holding with screws</h1>
+  <p>ES 51 Week 4. Two fixed pins locate a plate. Two round holes only fit if the plate's hole spacing matches the pins' within the clearance. A hole and a slot fit every time, if the slot points the right way.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Plate on two pins</h2>
+    <label class="row">Plate <select id="kind">
+      <option value="hole">Two round holes (plates C, D)</option>
+      <option value="along">Hole + slot along the line (plate E)</option>
+      <option value="across">Hole + slot across the line (plate F)</option></select></label>
+    <label class="row">Pin diameter d (mm) <input type="range" id="d" min="2" max="8" step="0.05" value="6"><span class="val" id="dv"></span></label>
+    <label class="row">Hole size H, as cut (mm) <input type="range" id="H" min="2" max="9" step="0.05" value="6.25"><span class="val" id="Hv"></span></label>
+    <label class="row">Plate spacing error (mm) <input type="range" id="e" min="-1.5" max="1.5" step="0.05" value="0.6"><span class="val" id="ev"></span></label>
+    <label class="row">Slot extra length (mm) <input type="range" id="sl" min="0" max="4" step="0.1" value="2"><span class="val" id="slv"></span></label>
+    <table id="out"></table>
+    <div class="verdict" id="verdict"></div>
+    <h2 style="margin-top:14px">Two screws through two parts</h2>
+    <label class="row">Screw <select id="screw"><option value="2.5">M2.5</option><option value="3" selected>M3</option><option value="4">M4</option><option value="5">M5</option></select></label>
+    <label class="row">Clearance hole (mm) <input type="range" id="hc" min="2.5" max="6.5" step="0.05" value="3.4"><span class="val" id="hcv"></span></label>
+    <table id="out2"></table>
+  </section>
+  <section class="card">
+    <h2>Top view (clearances drawn 20 times larger)</h2>
+    <svg id="svg" viewBox="0 0 720 380"></svg>
+    <p class="muted">Grey: the pins, 60 mm apart. Blue outline: the plate's hole and slot. The plate fits when each pin can sit inside its hole at the same time. The second hole is drawn shifted by the spacing error; all clearances are magnified 20 times so you can see them.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["kind", "d", "H", "e", "sl", "screw", "hc"].forEach(id => $(id).oninput = draw);
+function draw() {
+  const kind = $("kind").value, d = +$("d").value, H = Math.max(+$("H").value, d), e = +$("e").value, sl = +$("sl").value;
+  $("dv").textContent = d.toFixed(2); $("Hv").textContent = H.toFixed(2); $("ev").textContent = (e >= 0 ? "+" : "") + e.toFixed(2); $("slv").textContent = sl.toFixed(1);
+  const c = H - d;                                  // total play in one hole
+  let limit, fits;
+  if (kind === "hole") { limit = c; fits = Math.abs(e) <= c + 1e-9; }
+  else if (kind === "along") { limit = c + sl / 2; fits = Math.abs(e) <= limit + 1e-9; }
+  else { limit = c; fits = Math.abs(e) <= c + 1e-9; }
+  $("out").innerHTML = `<tr><td>Clearance per hole, H &minus; d</td><td class="n">${c.toFixed(2)} mm</td></tr>
+    <tr><td>Largest spacing error that still fits</td><td class="n">&plusmn;${limit.toFixed(2)} mm</td></tr>
+    <tr><td>Rotation about the first pin</td><td class="n">${kind === "across" ? "free (about " + (2 * Math.atan((sl / 2 + c / 2) / 60) * 180 / Math.PI).toFixed(1) + "° of play)" : "held"}</td></tr>`;
+  const v = $("verdict"); v.textContent = fits ? (kind === "across" ? "Fits, but the slot lets it turn: not located." : "Drops on.") : "Binds: it will not go on.";
+  v.className = "verdict " + (fits && kind !== "across" ? "ok" : "bad");
+  // screws
+  const F = +$("screw").value, hc = Math.max(+$("hc").value, F), cc = hc - F;
+  $("out2").innerHTML = `<tr><td>Into tapped holes (fixed): spacing may differ by</td><td class="n">&plusmn;${cc.toFixed(2)} mm</td></tr>
+    <tr><td>Through both parts with nuts (floating)</td><td class="n">&plusmn;${(2 * cc).toFixed(2)} mm</td></tr>
+    <tr><td>Position tolerance per hole: fixed T = (H &minus; F)/2, floating T = H &minus; F (diameter)</td><td class="n">${(cc / 2).toFixed(2)}, ${cc.toFixed(2)} mm</td></tr>`;
+  // drawing: pins at x = 160 and 560 (60 mm apart = 400 px), magnify clearances by M
+  const M = 20, X1 = 160, X2 = 560, Y = 190, R = d / 2 * 12;
+  const hole = (x, extraAlong, extraAcross) => {          // obround around x with half-lengths in px
+    const r = R + c / 2 * M, a = extraAlong / 2 * M, b = extraAcross / 2 * M;
+    if (a === 0 && b === 0) return `<circle cx="${x}" cy="${Y}" r="${r}" fill="none" stroke="#1f5fa8" stroke-width="2.5"/>`;
+    return `<rect x="${x - r - a}" y="${Y - r - b}" width="${2 * (r + a)}" height="${2 * (r + b)}" rx="${r}" fill="none" stroke="#1f5fa8" stroke-width="2.5"/>`;
+  };
+  // plate is placed so that the first hole is centred on pin 1 shifted to share the error when it fits
+  const shift = kind === "hole" && fits ? -e / 2 * M : 0;
+  const hx1 = X1 + shift, hx2 = X2 + e * M + shift;
+  let s = `<rect x="${hx1 - 70}" y="${Y - 70}" width="${hx2 - hx1 + 140}" height="140" rx="8" fill="#e6f0fa" stroke="#9cb8d6" opacity="0.7"/>`;
+  s += `<circle cx="${X1}" cy="${Y}" r="${R}" fill="#8a8a8a"/><circle cx="${X2}" cy="${Y}" r="${R}" fill="#8a8a8a"/>`;
+  s += hole(hx1, 0, 0) + (kind === "hole" ? hole(hx2, 0, 0) : kind === "along" ? hole(hx2, sl, 0) : hole(hx2, 0, sl));
+  s += `<line x1="${X1}" y1="${Y + 100}" x2="${X2}" y2="${Y + 100}" stroke="#555"/><text x="${(X1 + X2) / 2 - 40}" y="${Y + 120}" font-size="14">pins 60.0 mm</text>`;
+  s += `<text x="${hx2 - 60}" y="${Y - 85}" font-size="14" fill="#1f5fa8">plate spacing 60${e >= 0 ? "+" : ""}${e.toFixed(2)} mm</text>`;
+  if (!fits) s += `<text x="${X2 - 30}" y="${Y + 5}" font-size="22" fill="#b3261e" font-weight="700">✕</text>`;
+  $("svg").innerHTML = s;
+}
+draw();
+</script>
+</body>
+</html>

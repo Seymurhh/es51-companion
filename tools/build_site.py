@@ -141,11 +141,13 @@ def build_week(w):
         if demo:
             itxt, ihref, idesc = demo["interactive"]
             wtxt, whref = demo["worksheet"]
+            extra_html = "".join(f'\n  <a class="btn ghost" href="../{h}" target="_blank" rel="noopener">Open: {escape(t)}</a>'
+                                 f'\n  <p class="small">{escape(d)}</p>' for t, h, d, *_ in demo.get("extra", []))
             demo_html = f"""<div class="demo">
   <figure><img src="../{demo['image']}" alt="{escape(demo['caption'])}" loading="lazy"><figcaption>{escape(demo['caption'])}</figcaption></figure>
   <div><h3>Hands-on: {escape(demo['title'])}</h3><p>{escape(demo['text'])}</p>
   <a class="btn" href="../{ihref}" target="_blank" rel="noopener">Open: {escape(itxt)}</a>
-  <p class="small">{escape(idesc)}</p>
+  <p class="small">{escape(idesc)}</p>{extra_html}
   <p class="small"><a href="../{whref}" target="_blank" rel="noopener">{escape(wtxt)} (PDF)</a></p></div>
 </div>"""
         res = resources_for(n)
@@ -205,9 +207,9 @@ document.querySelectorAll('#filter button').forEach(b => b.onclick = () => {{
 def build_interactives():
     cards = ""
     for n, demo in sorted(D.DEMOS.items()):
-        itxt, ihref, idesc = demo["interactive"]
-        w = next(l[1] for l in D.LECTURES if l[0] == n)
-        cards += (f'<a class="icard" href="{ihref}" target="_blank" rel="noopener"><img src="{demo["image"]}" alt="" loading="lazy">'
+      w = next(l[1] for l in D.LECTURES if l[0] == n)
+      for itxt, ihref, idesc, *img in [demo["interactive"]] + list(demo.get("extra", [])):
+        cards += (f'<a class="icard" href="{ihref}" target="_blank" rel="noopener"><img src="{img[0] if img else demo["image"]}" alt="" loading="lazy">'
                   f'<div><h3>{escape(itxt)}</h3><p>{escape(idesc)}</p><span class="muted">Week {w}, lecture {n}</span></div></a>')
     body = f"""<h1>Interactives</h1>
 <p class="lead">Each one is built from the same model as the part printed for class. They run in any modern browser, on a laptop or a tablet.</p>

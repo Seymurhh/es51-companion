@@ -20,4 +20,10 @@ sips -s format jpeg -s formatOptions 82 -Z 1400 "$W3/previews/render_machining_k
 sips -s format jpeg -s formatOptions 82 -Z 1400 "$W3/previews/render_tipping.png" --out assets/img/tipping.jpg >/dev/null
 cp "$W3/worksheets/W3-Machining-Classwork.pdf" "$W3/worksheets/W3-Tipping-Classwork.pdf" assets/worksheets/
 cp "$W3/web/week3_machining.html" "$W3/web/week3_tipping.html" interactives/
+W4="../In-Class Activities/Week 4 - Stiffness and Joining"
+sips -s format jpeg -s formatOptions 82 -Z 1400 "$W4/previews/render_beams.png" --out assets/img/beams.jpg >/dev/null
+sips -s format jpeg -s formatOptions 82 -Z 1400 "$W4/previews/render_frame.png" --out assets/img/frame.jpg >/dev/null
+sips -s format jpeg -s formatOptions 82 -Z 1400 "$W4/previews/render_locating.png" --out assets/img/locating.jpg >/dev/null
+cp "$W4/worksheets/W4-Stiffness-Classwork.pdf" "$W4/worksheets/W4-Locating-Classwork.pdf" assets/worksheets/
+cp "$W4/web/week4_beams.html" "$W4/web/week4_frame.html" "$W4/web/week4_locating.html" interactives/
 echo "assets copied"

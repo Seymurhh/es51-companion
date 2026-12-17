@@ -97,6 +97,11 @@ KEY_IDEAS = {
        "Generate many concepts, compare them against the requirements, and build quick prototypes to answer questions.",
     9: "A free-body diagram shows every force on a part. A vehicle tips when the vertical line through its centre of "
        "mass passes outside its wheels, so where you put the heavy parts decides how steep a ramp it can climb.",
+    10: "Stiffness depends on shape as well as material. A beam's second moment of area I grows with its depth cubed, so "
+        "a strip turned on edge is 16 times stiffer. A frame of pinned bars needs triangles: without a diagonal, a "
+        "rectangle folds sideways.",
+    11: "Locate a part with pins, then hold it with screws. Six contact points (3-2-1) fix a part; a seventh only fights "
+        "the others. Use one round hole and one slot pointing at it, and size clearance holes for the spacing error.",
 }
 
 DEMOS = {
@@ -150,6 +155,26 @@ DEMOS = {
         "interactive": ("Tipping on a ramp", "interactives/week3_tipping.html",
                         "Place the weights, tilt the ramp and watch the free-body diagram."),
         "worksheet": ("Worksheet: When does it tip?", "assets/worksheets/W3-Tipping-Classwork.pdf")},
+    10: {"title": "Beams of equal area, and a frame that folds",
+         "image": "assets/img/beams.jpg",
+         "caption": "Rendering of the beam test: a printed I-beam clamped at the desk edge, with a load at the tip and a gauge behind it.",
+         "text": "Clamp an acrylic strip flat, then on edge, and hang a load on its tip: turned on edge, it takes 16 times the load "
+                 "to bend as far. Compare printed beams that all use the same amount of plastic, and an aluminium strip. Then push "
+                 "a pinned frame sideways, with and without a diagonal.",
+         "interactive": ("Beam stiffness", "interactives/week4_beams.html",
+                         "Choose a section and a material; see I, the tip deflection and the stiffness per gram."),
+         "extra": [("Racking frame", "interactives/week4_frame.html",
+                    "Push a pinned frame and see the force in each bar, with a strip, a string or no diagonal.",
+                    "assets/img/frame.jpg")],
+         "worksheet": ("Worksheet: Flat, on edge, or aluminium?", "assets/worksheets/W4-Stiffness-Classwork.pdf")},
+    11: {"title": "A locating base and six plates",
+         "image": "assets/img/locating.jpg",
+         "caption": "Rendering of the locating base: one plate against three pins, one on the pin pair, three more beside it.",
+         "text": "Push a plate against three pins, then add a fourth and watch it rock. Try four plates on a pair of pins: two "
+                 "round holes bind when the spacing is a little off, a hole and a slot fit, unless the slot points the wrong way.",
+         "interactive": ("Locating and fastening", "interactives/week4_locating.html",
+                         "Pins, holes and slots with the clearances magnified; how far apart two screw holes may be."),
+         "worksheet": ("Worksheet: Pins to locate, screws to hold", "assets/worksheets/W4-Locating-Classwork.pdf")},
 }
 
 # Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).

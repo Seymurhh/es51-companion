@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 4: Racking frame</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1200px; display:grid; grid-template-columns:360px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:8px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; } select { padding:4px; font-size:14px; }
+  .val { min-width:60px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td { padding:5px 8px; border-bottom:1px solid var(--line); }
+  td.n { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .verdict { font-size:17px; font-weight:600; margin:8px 0; } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  svg { width:100%; height:auto; background:#fff; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Racking frame: why chassis need triangles</h1>
+  <p>ES 51 Week 4. Four bars joined by pins make a rectangle that folds sideways. A diagonal turns it into two triangles, and the push travels down the diagonal as a pull or a push along its length.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Brace and load</h2>
+    <label class="row">Bracing <select id="brace">
+      <option value="none">None (four bars)</option>
+      <option value="strip" selected>Acrylic diagonal, bottom-left to top-right</option>
+      <option value="string">String diagonal, bottom-left to top-right</option>
+      <option value="X">Two strings (X bracing)</option></select></label>
+    <label class="row">Push at the top-left corner (N) <input type="range" id="F" min="-40" max="40" step="0.5" value="10"><span class="val" id="Fv"></span></label>
+    <p class="muted">Positive pushes to the right. The base bar is held down; its two pins are fixed.</p>
+    <label class="row">Frame width (mm) <input type="range" id="w" min="60" max="200" step="5" value="120"><span class="val" id="wv"></span></label>
+    <label class="row">Frame height (mm) <input type="range" id="h" min="40" max="160" step="5" value="80"><span class="val" id="hv"></span></label>
+    <table id="out"></table>
+    <div class="verdict" id="verdict"></div>
+    <p class="muted">Counting rule for a flat frame of pinned bars: it is rigid when it has at least 2j &minus; 3 bars, where j is the number of joints. The acrylic diagonal (3 &times; 10 mm, E = 3.2 GPa, typical) buckles sideways when its compression reaches P<sub>cr</sub> = &pi;&sup2;EI/L&sup2;, with I = 10 &times; 3&sup3;/12 = 22.5 mm&#8308;.</p>
+  </section>
+  <section class="card">
+    <h2>The frame, with the force in each bar</h2>
+    <svg id="svg" viewBox="0 0 720 500"></svg>
+    <p class="muted">Blue: tension (the bar is pulled). Red: compression (the bar is pushed). Grey: no force. A grey dashed diagonal is a slack string. Line width grows with the force.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+["brace", "F", "w", "h"].forEach(id => $(id).oninput = draw);
+const E = 3200, Iw = 10 * 27 / 12;
+function solve(A, b) {                       // Gaussian elimination with partial pivoting; null if singular
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-9) return null; [M[c], M[p]] = [M[p], M[c]];
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map((r, i) => r[n] / r[i]);
+}
+// joints: BL, BR fixed; TL, TR free. Members as [name, a, b]
+function analyse(w, h, F, diags) {
+  const J = { BL: [0, 0], BR: [w, 0], TL: [0, h], TR: [w, h] };
+  const mem = [["left post", "BL", "TL"], ["right post", "BR", "TR"], ["top bar", "TL", "TR"], ...diags];
+  if (mem.length !== 4) return null;            // two free joints = four equations: need exactly four bars
+  const rows = [], rhs = [];
+  for (const j of ["TL", "TR"]) for (const ax of [0, 1]) {
+    rows.push(mem.map(([, a, b]) => { if (a !== j && b !== j) return 0; const o = a === j ? b : a, d = [J[o][0] - J[j][0], J[o][1] - J[j][1]], L = Math.hypot(...d); return d[ax] / L; }));
+    rhs.push(-(j === "TL" && ax === 0 ? F : 0));   // sum of tension pulls + load = 0
+  }
+  const T = solve(rows, rhs); if (!T) return null;
+  return mem.map((m, i) => ({ name: m[0], a: m[1], b: m[2], T: T[i], L: Math.hypot(J[m[2]][0] - J[m[1]][0], J[m[2]][1] - J[m[1]][1]) }));
+}
+function draw() {
+  const brace = $("brace").value, F = +$("F").value, w = +$("w").value, h = +$("h").value;
+  $("Fv").textContent = F.toFixed(1); $("wv").textContent = w; $("hv").textContent = h;
+  const D1 = ["diagonal", "BL", "TR"], D2 = ["other diagonal", "BR", "TL"];
+  let res = null, slack = [], note = "", collapse = false, buckled = false;
+  if (brace === "strip" || brace === "string") {
+    res = analyse(w, h, F, [D1]);
+    const d = res[3];
+    if (brace === "string" && d.T < -1e-9) { collapse = true; slack.push("BL-TR"); note = "The string would have to push, so it goes slack."; }
+    if (brace === "strip") { const Pcr = Math.PI ** 2 * E * Iw / d.L ** 2; d.Pcr = Pcr; if (-d.T > Pcr) { buckled = true; collapse = true; note = `The diagonal buckles: ${(-d.T).toFixed(1)} N is more than P<sub>cr</sub> = ${Pcr.toFixed(1)} N.`; } }
+  } else if (brace === "X") {
+    const r1 = analyse(w, h, F, [D1]), r2 = analyse(w, h, F, [D2]);
+    res = r1[3].T >= 0 ? r1 : r2; slack.push(r1[3].T >= 0 ? "BR-TL" : "BL-TR"); note = "Only the string that is pulled carries the push; the other goes slack.";
+  } else { collapse = true; note = "Nothing resists the sideways push: the frame folds into a parallelogram."; }
+  if (F === 0) collapse = false;
+  const nb = brace === "none" ? 4 : brace === "X" ? 6 : 5, nj = 4;
+  let rows = `<tr><td>Bars b (base counts as one)</td><td class="n">${nb}</td></tr><tr><td>Joints j; rigid needs 2j &minus; 3</td><td class="n">${nj}; ${2 * nj - 3}</td></tr>`;
+  if (res && !collapse) for (const m of res) rows += `<tr><td>${m.name}</td><td class="n">${Math.abs(m.T) < 1e-6 ? "0" : (m.T > 0 ? "pull " : "push ") + Math.abs(m.T).toFixed(2) + " N"}</td></tr>`;
+  if (res && res[3] && res[3].Pcr) rows += `<tr><td>Diagonal buckling load P<sub>cr</sub></td><td class="n">${res[3].Pcr.toFixed(1)} N</td></tr>`;
+  $("out").innerHTML = rows;
+  const v = $("verdict");
+  v.innerHTML = collapse ? "Racks over. " + note : F === 0 ? "No load." : "Holds. " + (note || `The diagonal carries ${(res[3].L / w).toFixed(3)} &times; the push.`);
+  v.className = "verdict " + (collapse ? "bad" : "ok");
+  // drawing (collapsed frames lean over)
+  const S = Math.min(420 / w, 330 / h), O = [150, 420], lean = collapse && F !== 0 ? Math.sign(F) * 0.45 : 0;
+  const P = { BL: [0, 0], BR: [w, 0], TL: [h * Math.sin(lean), h * Math.cos(lean)], TR: [w + h * Math.sin(lean), h * Math.cos(lean)] };
+  const scr = ([x, y]) => [O[0] + x * S, O[1] - y * S];
+  let s = `<rect x="${O[0] - 40}" y="${O[1]}" width="${w * S + 80}" height="22" fill="#d9c49a" stroke="#8a6a35"/>`;
+  const line = (a, b, T, dash, label) => {
+    const [x1, y1] = scr(P[a]), [x2, y2] = scr(P[b]), col = dash ? "#999" : Math.abs(T) < 1e-6 || collapse ? "#9a9a9a" : T > 0 ? "#1f5fa8" : "#b3261e";
+    const wd = dash ? 2 : Math.max(5, Math.min(18, 5 + Math.abs(T) / 3));
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round" ${dash ? 'stroke-dasharray="8 6"' : 'opacity="0.85"'}/>`;
+  };
+  const T = name => (res && !collapse ? res.find(m => m.name === name)?.T ?? 0 : 0);
+  s += line("BL", "TL", T("left post")) + line("BR", "TR", T("right post")) + line("TL", "TR", T("top bar"));
+  if (brace === "strip" || brace === "string") s += line("BL", "TR", T("diagonal"), slack.includes("BL-TR") || (brace === "string" && collapse));
+  if (brace === "X") { s += line("BL", "TR", T("diagonal"), slack.includes("BL-TR")); s += line("BR", "TL", T("other diagonal"), slack.includes("BR-TL")); }
+  if (buckled) { const [x1, y1] = scr(P.BL), [x2, y2] = scr(P.TR); s += `<path d="M${x1},${y1} Q${(x1 + x2) / 2 + 30},${(y1 + y2) / 2 + 30} ${x2},${y2}" fill="none" stroke="#b3261e" stroke-width="5"/>`; }
+  for (const j of ["BL", "BR", "TL", "TR"]) { const [x, y] = scr(P[j]); s += `<circle cx="${x}" cy="${y}" r="7" fill="#fff" stroke="#333" stroke-width="2"/>`; }
+  if (F !== 0) { const [x, y] = scr(P.TL), dx = F > 0 ? -1 : 1; s += `<line x1="${x + dx * 110}" y1="${y}" x2="${x + dx * 12}" y2="${y}" stroke="#1b1b1b" stroke-width="3" marker-end="url(#ar)"/><text x="${x + dx * 110 - (F > 0 ? 0 : 40)}" y="${y - 10}" font-size="14">F = ${Math.abs(F)} N</text>`; }
+  $("svg").innerHTML = `<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#1b1b1b"/></marker></defs>` + s;
+}
+draw();
+</script>
+</body>
+</html>

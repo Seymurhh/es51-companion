@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ES 51 Week 4: Beam stiffness</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5c5c5c; --line:#d0d0d0; --bg:#fafafa; --accent:#1f5fa8; --ok:#1d7a3a; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px 8px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { padding:14px 20px; max-width:1250px; display:grid; grid-template-columns:380px 1fr; gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card h2 { margin:0 0 8px; font-size:16px; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; font-size:14px; }
+  label.row input[type=range] { flex:1; }
+  select, input[type=number] { padding:4px; font-size:14px; } input[type=number] { width:80px; }
+  .val { min-width:64px; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  table { border-collapse:collapse; font-size:14px; width:100%; } td, th { padding:5px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; } td.n { font-weight:700; }
+  .muted { color:var(--muted); font-size:13px; }
+  .presets button { margin:2px 3px 2px 0; padding:4px 8px; font-size:13px; border:1px solid var(--line); background:#f4f4f4; border-radius:5px; cursor:pointer; }
+  .presets button:hover { background:#e8eef7; }
+  svg { width:100%; height:auto; background:#fff; }
+  .two { display:grid; grid-template-columns:260px 1fr; gap:12px; align-items:start; }
+  @media (max-width: 950px) { main, .two { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Beam stiffness: shape and material</h1>
+  <p>ES 51 Week 4. A beam clamped at one end with a load at the other is a cantilever. Its tip moves &delta; = PL&sup3; / (3EI). The shape sets I, the second moment of area; the material sets E, Young's modulus.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>The kit beams</h2>
+    <div class="presets" id="presets"></div>
+    <h2 style="margin-top:12px">Section</h2>
+    <label class="row">Shape <select id="shape">
+      <option value="rect">Rectangle (strip)</option><option value="U">Channel (U), opening up</option>
+      <option value="L">Equal angle (L)</option><option value="I">I-beam</option><option value="box">Square tube</option></select></label>
+    <label class="row">Width b (mm) <input type="range" id="b" min="2" max="30" step="0.1"><span class="val" id="bv"></span></label>
+    <label class="row">Depth h (mm) <input type="range" id="h" min="1" max="30" step="0.1"><span class="val" id="hv"></span></label>
+    <label class="row" id="trow">Wall t (mm) <input type="range" id="t" min="0.8" max="5" step="0.1"><span class="val" id="tv"></span></label>
+    <h2 style="margin-top:12px">Material and test</h2>
+    <label class="row">Material <select id="mat"></select></label>
+    <label class="row">Length L (mm) <input type="range" id="L" min="50" max="400" step="5"><span class="val" id="Lv"></span></label>
+    <label class="row">Load (g) <input type="number" id="m" step="10"></label>
+    <table id="out"></table>
+  </section>
+  <section class="card">
+    <h2>Cross-section and side view</h2>
+    <div class="two">
+      <svg id="sec" viewBox="0 0 260 260"></svg>
+      <svg id="side" viewBox="0 0 700 300"></svg>
+    </div>
+    <p class="muted">Left: the section, with its centroid (dot) and the horizontal axis it bends about (dashed). Material far from that axis adds most to I. Right: the cantilever, drawn with the deflection to scale. An L section is not symmetric, so a downward load also pushes it sideways (shown in orange).</p>
+    <h2>Compare</h2>
+    <table id="cmp"><thead><tr><th>Beam</th><th class="n">Area mm&sup2;</th><th class="n">I mm&#8308;</th><th class="n">E GPa</th><th class="n">g per m</th><th class="n">Stiffness N/mm</th><th class="n">per g/m</th></tr></thead><tbody></tbody></table>
+    <p class="muted">Stiffness k = P/&delta; = 3EI/L&sup3;. "per g/m" divides it by the beam's mass per metre: which beam gives the most stiffness for its weight? Values of E are typical: PLA as printed about 3.0 GPa, cast acrylic about 3.2 GPa, aluminium 6061 69 GPa. Measure your own strip's thickness: I grows with its cube.</p>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const MATS = { PLA: [3.0, 1.24, "PLA, printed"], acrylic: [3.2, 1.19, "Acrylic (cast)"], plywood: [8.0, 0.68, "Birch plywood (along the face grain)"],
+               al: [69, 2.70, "Aluminium 6061"], steel: [200, 7.85, "Steel"] };
+$("mat").innerHTML = Object.entries(MATS).map(([k, v]) => `<option value="${k}">${v[2]}</option>`).join("");
+const PRESETS = [
+  ["Acrylic strip, flat", { shape: "rect", b: 12, h: 3, mat: "acrylic", m: 50 }],
+  ["Acrylic strip, on edge", { shape: "rect", b: 3, h: 12, mat: "acrylic", m: 500 }],
+  ["Aluminium strip, flat", { shape: "rect", b: 12.7, h: 3.175, mat: "al", m: 500 }],
+  ["1 Printed flat bar", { shape: "rect", b: 12, h: 3, mat: "PLA", m: 50 }],
+  ["2 Printed L", { shape: "L", b: 12.75, h: 12.75, t: 1.5, mat: "PLA", m: 500 }],
+  ["3 Printed U", { shape: "U", b: 12, h: 7.5, t: 1.5, mat: "PLA", m: 500 }],
+  ["4 Printed I", { shape: "I", b: 6, h: 15, t: 1.5, mat: "PLA", m: 500 }]];
+$("presets").innerHTML = PRESETS.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join("");
+$("presets").onclick = e => { const i = e.target.dataset.i; if (i !== undefined) setTo(PRESETS[i][1]); };
+function setTo(p) { for (const k of ["shape", "b", "h", "mat", "m"]) $(k).value = p[k]; if (p.t) $("t").value = p.t; $("L").value = 150; draw(); }
+["shape", "b", "h", "t", "mat", "L", "m"].forEach(id => $(id).oninput = draw);
+
+// polygon of the section, (y, z) with the bottom centre at the origin
+function poly(s, b, h, t) {
+  if (s === "rect") return [[-b/2,0],[b/2,0],[b/2,h],[-b/2,h]];
+  if (s === "U") return [[-b/2,0],[b/2,0],[b/2,h],[b/2-t,h],[b/2-t,t],[-b/2+t,t],[-b/2+t,h],[-b/2,h]];
+  if (s === "L") return [[-b/2,0],[b/2,0],[b/2,t],[-b/2+t,t],[-b/2+t,h],[-b/2,h]];
+  if (s === "I") return [[-b/2,0],[b/2,0],[b/2,t],[t/2,t],[t/2,h-t],[b/2,h-t],[b/2,h],[-b/2,h],[-b/2,h-t],[-t/2,h-t],[-t/2,t],[-b/2,t]];
+  return null;
+}
+function props(P) {                     // area, centroid, I about horizontal (Iz) and vertical (Iy) axes, product Iyz
+  let A = 0, Sy = 0, Sz = 0, Izz = 0, Iyy = 0, Iyz = 0;
+  for (let i = 0; i < P.length; i++) {
+    const [y0, z0] = P[i], [y1, z1] = P[(i + 1) % P.length], c = y0 * z1 - y1 * z0;
+    A += c / 2; Sy += (y0 + y1) * c / 6; Sz += (z0 + z1) * c / 6;
+    Izz += (z0*z0 + z0*z1 + z1*z1) * c / 12; Iyy += (y0*y0 + y0*y1 + y1*y1) * c / 12; Iyz += (y0*z1 + 2*y0*z0 + 2*y1*z1 + y1*z0) * c / 24;
+  }
+  const yc = Sy / A, zc = Sz / A;
+  return { A, yc, zc, Ih: Izz - A * zc * zc, Iv: Iyy - A * yc * yc, Ihv: Iyz - A * yc * zc };
+}
+function section(shape, b, h, t) {
+  if (shape === "box") {
+    const s = b, o = props(poly("rect", s, s)), i = props(poly("rect", s - 2 * t, s - 2 * t));
+    return { A: o.A - i.A, yc: 0, zc: s / 2, Ih: o.Ih - i.Ih, Iv: o.Iv - i.Iv, Ihv: 0, P: poly("rect", s, s), hole: [[-s/2+t, t], [s/2-t, t], [s/2-t, s-t], [-s/2+t, s-t]] };
+  }
+  const P = poly(shape, b, h, t); return { ...props(P), P };
+}
+function result(shape, b, h, t, mat, L, m) {
+  const S = section(shape, b, h, t), [EG, rho] = MATS[mat], E = EG * 1000, Pn = m / 1000 * 9.81;
+  // unsymmetric bending (L): vertical load, both deflections from the 2x2 inverse of the section's inertia matrix
+  const det = S.Ih * S.Iv - S.Ihv * S.Ihv, Iv_eff = det / S.Iv;
+  const dz = Pn * L ** 3 / (3 * E) * S.Iv / det, dy = Pn * L ** 3 / (3 * E) * S.Ihv / det;
+  const k = 3 * E * Iv_eff / L ** 3, gpm = S.A * rho;          // mm2 x g/cm3 = g per metre
+  return { S, E, EG, Pn, dz, dy, k, gpm, Ieff: Iv_eff };
+}
+function draw() {
+  const shape = $("shape").value, isRect = shape === "rect";
+  $("trow").style.display = isRect ? "none" : "flex";
+  if (shape === "box") $("h").value = $("b").value;
+  const b = +$("b").value, h = +$("h").value, t = Math.min(+$("t").value, b / 2.2, h / 2.2), mat = $("mat").value, L = +$("L").value, m = +$("m").value;
+  $("bv").textContent = b.toFixed(1); $("hv").textContent = h.toFixed(1); $("tv").textContent = t.toFixed(1); $("Lv").textContent = L.toFixed(0);
+  const r = result(shape, b, h, t, mat, L, m), S = r.S;
+  $("out").innerHTML = `<tr><td>Area</td><td class="n">${S.A.toFixed(1)} mm²</td></tr>
+    <tr><td>I about the bending axis</td><td class="n">${S.Ih.toFixed(1)} mm⁴</td></tr>
+    ${Math.abs(S.Ihv) > 1e-6 ? `<tr><td>Effective I (L section, tilted axes)</td><td class="n">${r.Ieff.toFixed(1)} mm⁴</td></tr>` : ""}
+    <tr><td>Load P</td><td class="n">${r.Pn.toFixed(2)} N</td></tr>
+    <tr><td>Tip deflection, down</td><td class="n">${r.dz.toFixed(2)} mm</td></tr>
+    ${Math.abs(r.dy) > 1e-6 ? `<tr><td>Tip deflection, sideways</td><td class="n">${Math.abs(r.dy).toFixed(2)} mm</td></tr>` : ""}
+    <tr><td>Stiffness k = P/δ</td><td class="n">${r.k.toFixed(3)} N/mm</td></tr>
+    <tr><td>Mass per metre</td><td class="n">${r.gpm.toFixed(1)} g</td></tr>`;
+  // section drawing
+  const ext = Math.max(b, h, 6), sc = 200 / ext, cx = 130, base = 230;
+  const pt = ([y, z]) => `${cx + y * sc},${base - z * sc}`;
+  let s = `<polygon points="${S.P.map(pt).join(" ")}" fill="#f0c674" stroke="#8a5a1c" stroke-width="1.5"/>`;
+  if (S.hole) s += `<polygon points="${S.hole.map(pt).join(" ")}" fill="#fff" stroke="#8a5a1c" stroke-width="1.5"/>`;
+  const yz = base - S.zc * sc;
+  s += `<line x1="10" y1="${yz}" x2="250" y2="${yz}" stroke="#1f5fa8" stroke-dasharray="6 4"/><circle cx="${cx + S.yc * sc}" cy="${yz}" r="4" fill="#1b1b1b"/>`;
+  s += `<text x="12" y="${yz - 6}" font-size="12" fill="#1f5fa8">bending axis</text><text x="12" y="18" font-size="12" fill="#5c5c5c">scale: ${ext.toFixed(0)} mm across</text>`;
+  $("sec").innerHTML = s;
+  // side view: deflected shape y(x) = dz (x/L)^2 (3 - x/L) / 2, drawn to scale (1 mm = k px)
+  const px = 560 / L, X0 = 90, Y0 = 110;
+  let v = `<rect x="20" y="${Y0 - 10}" width="${X0 - 20}" height="70" fill="#e8e1d5" stroke="#bbb"/><text x="24" y="${Y0 + 80}" font-size="12" fill="#5c5c5c">clamp</text>`;
+  v += `<line x1="${X0}" y1="${Y0}" x2="${X0 + L * px}" y2="${Y0}" stroke="#ccc" stroke-dasharray="4 4"/>`;
+  const pts = [], ptsY = []; for (let k = 0; k <= 40; k++) { const x = L * k / 40, f = (x / L) ** 2 * (3 - x / L) / 2; pts.push(`${X0 + x * px},${Y0 + r.dz * f * px}`); ptsY.push(`${X0 + x * px},${Y0 + Math.abs(r.dy) * f * px}`); }
+  if (Math.abs(r.dy) > 1e-6) v += `<polyline points="${ptsY.join(" ")}" fill="none" stroke="#c77700" stroke-width="2" stroke-dasharray="6 4"/>`;
+  v += `<polyline points="${pts.join(" ")}" fill="none" stroke="#8a5a1c" stroke-width="${Math.max(2, Math.min(10, h * px / 3))}"/>`;
+  const tipY = Y0 + r.dz * px; v += `<line x1="${X0 + L * px}" y1="${tipY}" x2="${X0 + L * px}" y2="${tipY + 70}" stroke="#555"/><rect x="${X0 + L * px - 14}" y="${tipY + 70}" width="28" height="34" fill="#9fb6cc" stroke="#555"/>`;
+  v += `<text x="${X0 + L * px - 150}" y="${Y0 - 18}" font-size="14">δ = ${r.dz.toFixed(2)} mm (to scale)</text>`;
+  $("side").innerHTML = v;
+  // comparison of the kit beams at their kit loads
+  $("cmp").querySelector("tbody").innerHTML = PRESETS.map(([name, p]) => {
+    const q = result(p.shape, p.b, p.h, p.t || 1, p.mat, 150, p.m);
+    return `<tr><td>${name}</td><td class="n">${q.S.A.toFixed(1)}</td><td class="n">${(Math.abs(q.S.Ihv) > 1e-6 ? q.Ieff : q.S.Ih).toFixed(0)}${Math.abs(q.S.Ihv) > 1e-6 ? "*" : ""}</td><td class="n">${q.EG}</td><td class="n">${q.gpm.toFixed(1)}</td><td class="n">${q.k.toFixed(3)}</td><td class="n">${(q.k / q.gpm * 1000).toFixed(1)}&times;10⁻³</td></tr>`;
+  }).join("") + `<tr><td colspan="7" class="muted">* L section: effective I for a vertical load (546 mm⁴ about the horizontal axis, but it also bends sideways).</td></tr>`;
+}
+setTo(PRESETS[0][1]);
+</script>
+</body>
+</html>
