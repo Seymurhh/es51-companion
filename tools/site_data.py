@@ -1,0 +1,212 @@
+"""Content of the ES 51 companion site. Edit here, then run: python3 tools/build_site.py
+
+LECTURES: one entry per class meeting (Spring 2027 plan, draft v4).
+WEEKS: lab and due items per week. DEMOS: hands-on demos, keyed by lecture number.
+LIBRARY: further resources; 'lectures' lists the lecture numbers each one supports.
+"""
+
+MODULES = [
+    {"n": 1, "title": "Chassis", "weeks": [1, 2, 3, 4],
+     "about": "Communicate a design with sketches, drawings and CAD; make parts by laser cutting, 3D printing and machining; "
+              "and use statics, load paths and materials to design a chassis."},
+    {"n": 2, "title": "Drivetrain", "weeks": [5, 6, 7, 8, 9],
+     "about": "Choose a motor and gear ratio, lay out gears and shafts, size them against the forces they carry, "
+              "and specify the fits and tolerances that make a gearbox work."},
+    {"n": 3, "title": "Mechanism", "weeks": [10, 11, 12, 13],
+     "about": "Design a mechanism for Turf Wars, check that the actuator can drive it, size its links for strength and "
+              "stiffness, then build, test and report."},
+]
+
+# (number, week, date, title, kind) kind: L lecture, X exam, N no class, S studio
+LECTURES = [
+    (1, 1, "Mon Jan 25", "Course introduction", "L"),
+    (2, 1, "Wed Jan 27", "Sketching and orthographic projection", "L"),
+    (3, 1, "Fri Jan 29", "Drawing views and sections", "L"),
+    (4, 2, "Mon Feb 1", "Dimensioning and tolerances", "L"),
+    (5, 2, "Wed Feb 3", "Parametric CAD with design intent", "L"),
+    (6, 2, "Fri Feb 5", "Prototyping DFM: laser cutting and 3D printing", "L"),
+    (7, 3, "Mon Feb 8", "Machining: turning, milling and design for machining", "L"),
+    (8, 3, "Wed Feb 10", "Design process: requirements to concepts", "L"),
+    (9, 3, "Fri Feb 12", "Statics: free-body diagrams, centre of mass and tipping", "L"),
+    (None, 4, "Mon Feb 15", "No class (Presidents' Day)", "N"),
+    (10, 4, "Wed Feb 17", "Load paths, stiffness and materials", "L"),
+    (11, 4, "Fri Feb 19", "Joining and fastening", "L"),
+    (12, 5, "Mon Feb 22", "Electric motors", "L"),
+    (13, 5, "Wed Feb 24", "Gear ratio and power", "L"),
+    (None, 5, "Fri Feb 26", "Midterm 1 (Module 1)", "X"),
+    (14, 6, "Mon Mar 1", "Wheel molding and CNC milling", "L"),
+    (15, 6, "Wed Mar 3", "Drivetrain design: operating points to total ratio", "L"),
+    (16, 6, "Fri Mar 5", "Gear trains and belts: specifying and laying out", "L"),
+    (17, 7, "Mon Mar 8", "Gear and shaft forces", "L"),
+    (18, 7, "Wed Mar 10", "Shafts and bearings", "L"),
+    (19, 7, "Fri Mar 12", "Drivetrain integration and DR2 workshop", "L"),
+    (20, 8, "Mon Mar 22", "Stress, failure and factor of safety", "L"),
+    (21, 8, "Wed Mar 24", "Fits and tolerance stack-ups", "L"),
+    (22, 8, "Fri Mar 26", "GD&T for precision assemblies", "L"),
+    (23, 9, "Mon Mar 29", "Adjustability, compliance and wiring", "L"),
+    (24, 9, "Wed Mar 31", "Testing and failure diagnosis", "L"),
+    (None, 9, "Fri Apr 2", "Midterm 2 (Module 2)", "X"),
+    (25, 10, "Mon Apr 5", "Mechanisms 1: degrees of freedom and linkages", "L"),
+    (26, 10, "Wed Apr 7", "Mechanisms 2: actuator matching", "L"),
+    (27, 10, "Fri Apr 9", "Will it work in real life?", "L"),
+    (28, 11, "Mon Apr 12", "Shear-force and bending-moment diagrams", "L"),
+    (29, 11, "Wed Apr 14", "Bending stress and sizing", "L"),
+    (30, 11, "Fri Apr 16", "Deflection and stiffness", "L"),
+    (31, 12, "Mon Apr 19", "Studio", "S"),
+    (32, 12, "Wed Apr 21", "Final video and report", "L"),
+    (33, 12, "Fri Apr 23", "Studio", "S"),
+    (34, 13, "Mon Apr 26", "Engineering ethics", "L"),
+    (35, 13, "Wed Apr 28", "Final review and wrap-up", "L"),
+]
+
+WEEKS = {
+    1: {"dates": "Jan 25 to 29", "lab": "Hand tools, measuring and 3D printing", "due": ""},
+    2: {"dates": "Feb 1 to 5", "lab": "Basic shop training", "due": ""},
+    3: {"dates": "Feb 8 to 12", "lab": "Laser cutter and lathe training; individual chassis prototype", "due": ""},
+    4: {"dates": "Feb 15 to 19", "lab": "Chassis comparison, centre-of-gravity experiment, team formation, gearbox lathe work",
+        "due": "Quiz 1; Design Review 1 slides (Sun Feb 21)"},
+    5: {"dates": "Feb 22 to 26", "lab": "Mill training; Design Review 1: Chassis", "due": "Midterm 1 (Fri Feb 26)"},
+    6: {"dates": "Mar 1 to 5", "lab": "Gearbox parts on the mill; wheel CAD", "due": ""},
+    7: {"dates": "Mar 8 to 12", "lab": "Screwdriver dissection (prelab); motor characterization",
+        "due": "Quiz 2; Design Review 2 slides (Sun Mar 21, end of recess)"},
+    8: {"dates": "Mar 22 to 26", "lab": "Gearbox demonstration; Design Review 2: Drivetrain", "due": ""},
+    9: {"dates": "Mar 29 to Apr 2", "lab": "CNC wheel mold and cast wheel; bill of materials", "due": "Midterm 2 (Fri Apr 2)"},
+    10: {"dates": "Apr 5 to 9", "lab": "Drivetrain demonstration", "due": "Design Review 3 slides (Sun Apr 11)"},
+    11: {"dates": "Apr 12 to 16", "lab": "Design Review 3: Mechanism or Revision", "due": "Quiz 3; final CAD and BOM (Sun Apr 18)"},
+    12: {"dates": "Apr 19 to 23", "lab": "Final vehicle build", "due": ""},
+    13: {"dates": "Apr 26 to 28", "lab": "Final testing and debugging", "due": "Final video; final report and vehicle impound"},
+}
+
+# Key idea for each lecture (shown on the week page). Filled in as lectures are prepared.
+KEY_IDEAS = {
+    1: "ES 51 follows one robot through three modules: chassis, drivetrain and mechanism. Each module teaches you to "
+       "communicate a design, make it, and analyse it, and ends in a design review.",
+    2: "An orthographic view is what you see looking straight at one face of a part. A 3D part becomes three aligned "
+       "views, and one view is rarely enough to tell two parts apart.",
+    3: "A section view shows the inside of a part as if it were cut by a plane. Material the plane cuts is hatched; "
+       "the arrows on the cutting-plane line show which way you look.",
+}
+
+DEMOS = {
+    2: {"title": "Six mystery blocks",
+        "image": "assets/img/blocks.jpg",
+        "caption": "Rendering of the six printed blocks.",
+        "text": "Six 3D-printed blocks, numbered underneath. Two of them share a front view, hidden line included, and "
+                "two share a top view. Can you tell which view decides each one?",
+        "interactive": ("Projection trainer", "interactives/week1_projection_trainer.html",
+                        "Unfold the glass box, identify blocks from their views, and pick the right view of a block."),
+        "worksheet": ("Worksheet: Reading and drawing views", "assets/worksheets/W1-Views-Classwork.pdf")},
+    3: {"title": "A flange split along its section plane",
+        "image": "assets/img/flange_open.jpg",
+        "caption": "Rendering of the printed flange, opened at section A–A.",
+        "text": "A printed flange made in two halves held by magnets. Sketch section A–A first, then open it: the "
+                "cut faces carry the hatching and show the bore, counterbore, cross hole and blind holes.",
+        "interactive": ("Section view explorer", "interactives/week1_section_explorer.html",
+                        "Move a cutting plane through the flange and watch the section view form."),
+        "worksheet": ("Worksheet: Seeing inside, section views", "assets/worksheets/W1-Sections-Classwork.pdf")},
+}
+
+# Further resources (curated list carried over from the Fall 2026 teaching team, mapped to Spring 2027 lectures).
+LIBRARY = [
+    # Engineering drawings
+    {"topic": "Engineering drawings", "title": "Understanding Engineering Drawings", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=ht9GwXQMgpo&t=957s", "note": "", "lectures": [2, 3, 4]},
+    # GD&T and surface finish
+    {"topic": "GD&T and surface finish", "title": "Understanding GD&T", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=G7wnGeR_69k", "note": "Start here: 30 minutes covering the essentials.", "lectures": [22]},
+    {"topic": "GD&T and surface finish", "title": "GD&T Basics: symbols", "kind": "Reference",
+     "url": "https://www.gdandtbasics.com/gdt-symbols/", "note": "A page for each symbol: definition, use and how it is measured.", "lectures": [22]},
+    {"topic": "GD&T and surface finish", "title": "Basics of surface finish", "kind": "Reference",
+     "url": "https://www.gdandtbasics.com/basics-of-surface-finish/", "note": "", "lectures": [21]},
+    # CAD practice
+    {"topic": "Good CAD practice", "title": "How to Avoid 3 Common CAD Sketching Mistakes", "kind": "Article",
+     "url": "https://www.onshape.com/en/resource-center/tech-tips/how-to-avoid-3-common-cad-sketching-mistakes",
+     "note": "A five-minute read; skim it at least.", "lectures": [5]},
+    {"topic": "Good CAD practice", "title": "Multi-Part Part Studios vs. Assemblies in Onshape", "kind": "Article",
+     "url": "https://www.onshape.com/en/resource-center/tech-tips/multi-part-studio-vs-assembly",
+     "note": "How much should go in one Part Studio?", "lectures": [5, 19]},
+    {"topic": "Good CAD practice", "title": "Top-Down Design learning pathway", "kind": "Course",
+     "url": "https://learn.onshape.com/learning-paths/top-down-design", "note": "Onshape course on robust CAD practice.", "lectures": [5]},
+    {"topic": "Good CAD practice", "title": "Mastering Top-Down Design", "kind": "Video",
+     "url": "https://www.onshape.com/en/resource-center/videos/mastering-top-down-design",
+     "note": "One webinar instead of the learning pathway.", "lectures": [5]},
+    {"topic": "Good CAD practice", "title": "CAD Best Practices (FRC Design)", "kind": "Guide",
+     "url": "https://www.frcdesign.org/best-practices/", "note": "From robotics competition teams; also has mechanism guides.", "lectures": [5]},
+    # Design process
+    {"topic": "Requirements and specifications", "title": "How to Write a Good Requirement (NASA)", "kind": "Guide",
+     "url": "https://www.nasa.gov/reference/appendix-c-how-to-write-a-good-requirement/", "note": "Thorough; goes deep.", "lectures": [8]},
+    {"topic": "Requirements and specifications", "title": "How to write your engineering requirements document", "kind": "Article",
+     "url": "https://kaibrooks.medium.com/how-to-write-your-engineering-requirements-document-with-18-point-template-91ff484eb38c",
+     "note": "Shorter, with examples of useful and less useful requirements.", "lectures": [8]},
+    # Fabrication
+    {"topic": "Prototyping and fabrication", "title": "Building Prototypes (Dan Gelbart)", "kind": "Video series",
+     "url": "https://www.youtube.com/watch?v=xMP_AfiNlX4&list=PLSGA1wWSdWaTXNhz_YkoPADUUmF1L5x2F",
+     "note": "Classic, very practical fabrication tips that last well beyond ES 51.", "lectures": [6, 7]},
+    {"topic": "Prototyping and fabrication", "title": "How Things Are Made", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=Um_g8sQ_p3Y", "note": "", "lectures": [6, 7, 14]},
+    # Statics
+    {"topic": "Free-body diagrams and stability", "title": "Understanding and Analysing Trusses", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=Hn_iozUo9m4", "note": "Good coverage of trigonometry and the FBD process.", "lectures": [9, 10]},
+    {"topic": "Free-body diagrams and stability", "title": "Understanding Friction", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=mx7NYrUXDB0", "note": "", "lectures": [9]},
+    {"topic": "Free-body diagrams and stability", "title": "Rigid Body Equilibrium (Engineering Statics, ch. 5)", "kind": "Open textbook",
+     "url": "https://engineeringstatics.org/Chapter_05-2.html",
+     "note": "Sections 5.1 to 5.4 are most relevant; 5.7 and 5.8 are good practice. A free statics course with interactive problems.",
+     "lectures": [9, 27]},
+    # Structures and materials
+    {"topic": "Structures and materials", "title": "Understanding the Area Moment of Inertia", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=Bls5KnQOWkY", "note": "Why section depth makes a part stiffer, with the maths.", "lectures": [10, 29]},
+    {"topic": "Structures and materials", "title": "Understanding Buckling", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=21G7LA2DcGQ&t=595s", "note": "More depth than ES 51 needs, on a fundamental topic.", "lectures": [10]},
+    {"topic": "Structures and materials", "title": "An Introduction to Stress and Strain", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=aQf6Q8t1FQE", "note": "", "lectures": [10, 20]},
+    {"topic": "Structures and materials", "title": "Understanding Material Strength, Ductility and Toughness", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=WSRqJdT2COE", "note": "", "lectures": [10, 20]},
+    # Fastening
+    {"topic": "Fastening and joining", "title": "The Incredible Strength of Bolted Joints", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=XLzTB4KLCxU", "note": "", "lectures": [11]},
+    # Beams
+    {"topic": "Beams", "title": "Understanding Shear Force and Bending Moment Diagrams", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=C-FEVzI8oe8", "note": "", "lectures": [28]},
+    {"topic": "Beams", "title": "Understanding Stresses in Beams", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=f08Y39UiC-o", "note": "Predicting stress is the main way to predict failure.", "lectures": [29]},
+    {"topic": "Beams", "title": "Understanding the Deflection of Beams", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=MvBqCeZllpQ&list=PLEYqyyrm-hQ3wtF34smyJSAOqUJqnf1ch&index=10&t=5s", "note": "", "lectures": [30]},
+    # Motors and gearing
+    {"topic": "Motors and gearing", "title": "Understanding motors, episode 1: the physics", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=EHYEQM1sA3o&list=PLaBr_WzeIAixidGwqfcrQlwKZX4RZ2E7D", "note": "", "lectures": [12]},
+    {"topic": "Motors and gearing", "title": "How do brushed motors turn? (episode 2)", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=h-fiF28_-Qg&list=PLaBr_WzeIAixidGwqfcrQlwKZX4RZ2E7D&index=2", "note": "", "lectures": [12]},
+    {"topic": "Motors and gearing", "title": "How Levers, Pulleys and Gears Work", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=JnYVz1TSmBQ&t=803s", "note": "", "lectures": [13, 16]},
+    {"topic": "Motors and gearing", "title": "Spinning Levers: How a Transmission Works (1936)", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=JOLtS4VUcvQ&t=306s", "note": "", "lectures": [13, 16]},
+    {"topic": "Motors and gearing", "title": "Around the Corner: How Differential Steering Works (1937)", "kind": "Video",
+     "url": "https://youtu.be/yYAw79386WI", "note": "A classic that explains a complicated idea in small steps.", "lectures": [16]},
+    # Wiring
+    {"topic": "Wiring", "title": "Robot Wiring Guide (FIRST Tech Challenge)", "kind": "Guide",
+     "url": "https://ftc-docs.firstinspires.org/en/latest/robot_building/wiring_guide/wiring-guide.html", "note": "", "lectures": [23]},
+    # Mechanisms
+    {"topic": "Mechanisms", "title": "PMKS+ linkage simulator", "kind": "Tool",
+     "url": "https://pmksplus.com/", "note": "Free, no login. Build and animate linkages.", "lectures": [25, 26]},
+    {"topic": "Mechanisms", "title": "507 Mechanical Movements", "kind": "Book",
+     "url": "https://507movements.com/", "note": "A classic catalogue of mechanisms, animated online.", "lectures": [25, 26]},
+    {"topic": "Mechanisms", "title": "507 Mechanical Movements (Harvard Library copy)", "kind": "Book",
+     "url": "https://hollis.harvard.edu/discovery/fulldisplay?docid=alma99160247758703941&context=L&vid=01HVD_INST:HVD2",
+     "note": "", "lectures": [25]},
+    {"topic": "Mechanisms", "title": "Over-centre mechanisms", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=Ia3Iieejyg8",
+     "note": "Over-centre latches and four-bar arrangements, with quick, low-cost prototyping.", "lectures": [26]},
+    {"topic": "Mechanisms", "title": "LEGO Mangle rack mechanisms", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=LbRijQcFI-4", "note": "One degree of freedom creating complex motion.", "lectures": [26]},
+    {"topic": "Mechanisms", "title": "Destroying 28 LEGO Mechanisms", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=NI0rDaEpTvI",
+     "note": "A gallery of mechanisms and how they fail. How would you make each one more durable?", "lectures": [27]},
+    {"topic": "Mechanisms", "title": "How a Simple Mechanism Brought Down Flight 981", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=2zsBwnZlYRs", "note": "Four-bar linkages in a real design failure.", "lectures": [25, 34]},
+    # Ethics
+    {"topic": "Engineering ethics", "title": "Space Shuttle Challenger Disaster: Ethics Case Study", "kind": "Video",
+     "url": "https://www.youtube.com/watch?v=QbtY_Wl-hYI", "note": "", "lectures": [34]},
+    {"topic": "Engineering ethics", "title": "NSPE Code of Ethics for Engineers", "kind": "Reference",
+     "url": "https://www.nspe.org/career-growth/ethics/nspe-code-ethics-engineers", "note": "", "lectures": [34]},
+]
