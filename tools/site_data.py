@@ -160,20 +160,22 @@ DEMOS = {
         "worksheet": ("Worksheet: Seeing inside, section views", "assets/worksheets/W1-Sections-Classwork.pdf")},
     4: {"title": "A fit ladder, two hole strips and a stack of blocks",
         "image": "assets/img/tolerance_kit.jpg",
-        "caption": "Rendering of the fit ladder, pin bar, laser-cut strips and stack-up channel.",
-        "text": "Find the first printed hole a 6 mm steel pin slides through. Try two strips whose every dimension is "
+        "caption": "Rendering of the fit and bearing ladders, pin bar, laser-cut strips and stack-up channel.",
+        "text": "Find the first printed hole a 6 mm steel pin slides through, and the hole and bearing bore that give a "
+                "press fit: you will use those sizes for the rest of the term. Try two strips whose every dimension is "
                 "within \u00b10.2 mm on a bar of pins: only one drops on. Then predict the gap at the end of a stack of "
                 "three blocks, by worst case and by root-sum-square.",
         "interactive": ("Tolerance lab", "interactives/week2_tolerance_lab.html",
-                        "Fits, chain vs baseline dimensioning, and stack-ups with a simulated histogram."),
+                        "Fits, chain vs baseline dimensioning, and stack-ups, with a 3D view of the kit that follows your settings."),
         "worksheet": ("Worksheet: Tolerances you can feel", "assets/worksheets/W2-Tolerances-Classwork.pdf")},
     6: {"title": "A kerf comb and two print coupons",
         "image": "assets/img/dfm_kit.jpg",
-        "caption": "Rendering of the laser-cut kerf comb and tab, and coupons printed flat and upright.",
-        "text": "Find which drawn slot grips a tab cut from the same sheet, and work out your laser's kerf. Then bend "
-                "two identical printed bars until one breaks, and see why print orientation matters.",
+        "caption": "Rendering of the kerf combs (3 mm acrylic, 6 mm plywood) with their tabs, and coupons printed flat and upright.",
+        "text": "Find which drawn slot grips a tab cut from the same sheet, in 3 mm acrylic and in 6 mm plywood, and work "
+                "out your laser's kerf for each. Then bend two identical printed bars until one breaks, and see why print "
+                "orientation matters.",
         "interactive": ("Laser and print rules", "interactives/week2_laser_print_rules.html",
-                        "Turn your kerf measurement into slot and hole sizes, and see why layers matter."),
+                        "Turn your kerf measurement into slot and hole sizes, see the comb as cut in 3D, and see why layers matter."),
         "worksheet": ("Worksheet: Designing for the laser and the printer", "assets/worksheets/W2-DFM-Classwork.pdf")},
     7: {"title": "Pockets, slots and a dummy end mill",
         "image": "assets/img/machining_kit.jpg",
@@ -182,15 +184,16 @@ DEMOS = {
                 "Then decide how to change a slot that is too deep and an undercut no straight tool can reach, and set "
                 "the spindle speed and feed for a real cut.",
         "interactive": ("Machining check", "interactives/week3_machining.html",
-                        "Speeds and feeds for the mill and lathe, and a corner and reach checker."),
+                        "Speeds and feeds for the mill and lathe, and a corner and reach checker with a 3D pocket and tool."),
         "worksheet": ("Worksheet: Can a real tool make it?", "assets/worksheets/W3-Machining-Classwork.pdf")},
     9: {"title": "A tipping model on a ramp",
         "image": "assets/img/tipping.jpg",
-        "caption": "Rendering of the tipping model on the ramp, with a weight stack high on the mast.",
+        "caption": "Rendering of the tipping model on the ramp (on sandpaper), with a weight stack high on the mast.",
         "text": "Hang weights on the model's mast, predict the angle at which it tips over backward from its centre of "
-                "mass, then raise the ramp and measure it with the angle gauge. Will it survive the 30\u00b0 Turf Wars ramp?",
+                "mass, then raise the ramp and measure the angle at which the front wheels lift. Will it survive the "
+                "30\u00b0 Turf Wars ramp?",
         "interactive": ("Tipping on a ramp", "interactives/week3_tipping.html",
-                        "Place the weights, tilt the ramp and watch the free-body diagram."),
+                        "Place the weights, tilt the ramp, and watch the model in 3D and the free-body diagram."),
         "worksheet": ("Worksheet: When does it tip?", "assets/worksheets/W3-Tipping-Classwork.pdf")},
     10: {"title": "Beams of equal area, and a frame that folds",
          "image": "assets/img/beams.jpg",
